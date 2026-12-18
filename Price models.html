@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Price models: practice lab</title>
+<meta name="claude:search" content="An interactive finance teaching lab with ten tabs on price models: bid-ask bounce, non-synchronous trading and the Epps effect, a bookmaker's book and its risk, pricing a lottery ticket with utility, the risk-neutral probability q, forward prices with an arbitrage game, random walks, gambler's ruin and transformed processes, a martingale lab with multiplicative wealth and betting systems, a Markov-or-martingale quiz with simulation tests and stopping times. Users move sliders and press buttons to run simulations and see charts and statistics update. Styled like a printed course workbook.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Source+Serif+4:wght@600&display=swap" rel="stylesheet">
+<style>
+/* Same design as page 1 (Returns, time series, indices): white, ink, course purple, green, mustard; Source Serif 4 titles, Inter text */
+:root{color-scheme:light;--bg:#fff;--ink:#121212;--mut:#5b6470;--red:#c8811a;--pur:#5a1846;--purbg:#5a1846;--purtint:#f3ebf1;--sl:#8a8590;--pan:#f3f2f4;--line:#a7a0aa;--rule:#d5dde2;--grn:#1d6b45;--bd:#d6d1d8;--bd2:#d9d6db}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#161116;--ink:#e8edf0;--mut:#9aa7b0;--red:#e0a440;--pur:#c792b8;--purtint:#2e2029;--sl:#a9a3ad;--pan:#241c23;--line:#5a4f58;--rule:#2a3a44;--grn:#4cc58a;--bd:#3a3038;--bd2:#3a3038}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#161116;--ink:#e8edf0;--mut:#9aa7b0;--red:#e0a440;--pur:#c792b8;--purtint:#2e2029;--sl:#a9a3ad;--pan:#241c23;--line:#5a4f58;--rule:#2a3a44;--grn:#4cc58a;--bd:#3a3038;--bd2:#3a3038}
+:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;font-weight:600;line-height:1.1;margin:0}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px);max-width:1280px;margin:0 auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{border-bottom:1px solid var(--rule)}
+.mark{width:44px;height:8px;background:var(--purbg);margin-bottom:14px}
+.top h1{font-size:clamp(28px,4vw,44px);text-wrap:balance}
+.top p{color:var(--mut);margin:8px 0 18px;max-width:70ch}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;padding-bottom:4px}
+.tabs a{flex:none;padding:10px 14px;border:1px solid var(--rule);border-radius:4px;color:var(--pur);background:var(--purtint);text-decoration:none;font-size:15px;min-height:44px;display:flex;align-items:center}
+.tabs a:hover{border-color:var(--pur)}.tabs a[aria-current]{background:var(--purbg);color:#fff;border-color:var(--purbg)}
+.tabs a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+</style>
+<header class="band top">
+  <div class="mark"></div>
+  <h1>Price models: practice lab (microstructure, arbitrage, stochastic processes)</h1>
+  <p>Ten small models from the practice class. Change the inputs and everything recalculates; every random draw is new.</p>
+  <nav class="tabs" id="tabs">
+    <a href="#bounce">1. Bid-ask bounce</a><a href="#nonsync">2. Non-synchronous trading</a><a href="#bookie">3. Bookmaker</a><a href="#lottery">4. Lottery tickets</a><a href="#q">5. Risk-neutral q</a><a href="#forward">6. Forward price</a><a href="#casino">7. Random walk &amp; casino</a><a href="#martingale">8. Martingale lab</a><a href="#exam">9. Exam: Markov? Martingale?</a><a href="#stopping">10. Stopping time</a>
+  </nav>
+</header>
+<style>
+.tab{display:none}.tab.on{display:block}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px;margin-bottom:20px}
+.grid.even{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media(max-width:860px){.grid,.grid.even{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--pan);border:1px solid var(--bd);border-radius:6px;padding:18px}
+.card h2{font-size:22px;margin-bottom:10px;color:var(--pur)}.card h3{font-size:18px;margin-bottom:8px;color:var(--pur)}
+label{display:block;font-size:14px;color:var(--mut);margin:10px 0 2px}label b{color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--pur);height:32px}
+input[type=text],input[type=number],select{width:100%;font:16px Inter,sans-serif;padding:9px 10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:8px 14px;border:0;border-radius:4px;background:var(--purbg);color:#fff;cursor:pointer}
+button.alt{background:var(--grn)}button.grey{background:var(--mut)}button.warn{background:var(--red)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:12px 0}
+.tile{background:var(--bg);border:1px solid var(--bd);border-radius:4px;padding:10px 12px}
+.tile b{display:block;color:var(--pur);font-size:20px;line-height:1.25;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tile span{font-size:13px;color:var(--mut)}
+.note{font-size:14px;color:var(--mut)}
+.q{border-left:4px solid var(--red);padding:8px 12px;background:var(--bg);font-size:15px;margin-top:12px}
+.q.task{border-left-color:var(--grn);margin-top:0}
+.fig{position:relative;height:340px;background:var(--bg);border:1px solid var(--bd2);border-radius:6px;padding:10px}.fig.s{height:280px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:15px}
+th,td{padding:6px 10px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+td input[type=number]{width:90px;padding:6px 8px}
+.good{color:var(--grn);font-weight:600}.bad{color:var(--red);font-weight:600}
+.chk{display:flex;gap:8px;align-items:center;color:var(--ink)}.chk input{width:20px;height:20px}
+.ex{display:grid;gap:10px}
+.exr{display:grid;grid-template-columns:minmax(0,1fr) 130px 130px auto;gap:10px;align-items:center;background:var(--bg);border:1px solid var(--bd);border-radius:4px;padding:10px 12px}
+.exr select{padding:7px 8px}.exr .fb{grid-column:1/-1;font-size:14px}
+@media(max-width:700px){.exr{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.exr .d{grid-column:1/-1}}
+svg text{font-family:Inter,sans-serif}
+</style>
+<main class="band">
+
+<!-- 1 -->
+<section class="tab" id="t-bounce">
+ <div class="grid">
+  <div class="card"><h2>Observed price = fair price + bounce</h2>
+   <label for="b-S">Spread S (cents): <b id="b-Sv"></b></label><input type="range" id="b-S" min="0" max="50" step="1" value="10">
+   <label for="b-sg">Step-by-step st.dev. of the fair price (cents): <b id="b-sgv"></b></label><input type="range" id="b-sg" min="0" max="20" step="0.5" value="2">
+   <label for="b-n">Number of trades</label><input type="number" id="b-n" value="300" min="20" max="20000">
+   <div class="btns"><button id="b-go">New simulation</button></div>
+   <div class="tiles" id="b-tiles"></div>
+   <p class="note">P<sub>t</sub> = P*<sub>t</sub> + I<sub>t</sub>·S/2, where I<sub>t</sub> = +1 (the buyer trades at the ask) or −1 (the seller trades at the bid). Theory: if the fair price does not move, the first autocorrelation of price changes is exactly −0.5 and all the others are 0.</p></div>
+  <div class="card"><h2>Fair price (green) and observed trade price (purple), first 150 trades</h2><div class="fig"><canvas id="b-ch"></canvas></div></div>
+ </div>
+ <div class="grid even">
+  <div class="card"><h2>Autocorrelation of price changes (10 lags)</h2><div class="fig s"><canvas id="b-acf"></canvas></div></div>
+  <div class="card"><h2>Tick size: why is the distribution of one-minute returns comb-shaped?</h2>
+   <label for="k-L">Price level ($): <b id="k-Lv"></b></label><input type="range" id="k-L" min="1" max="300" step="1" value="30">
+   <label for="k-t">Tick size (cents): <b id="k-tv"></b></label><input type="range" id="k-t" min="0.1" max="5" step="0.1" value="1">
+   <div class="fig s"><canvas id="k-ch"></canvas></div>
+   <p class="note" id="k-txt"></p></div>
+ </div>
+ <div class="card"><div class="q task">Task: set the st.dev. of the fair price to 0. What is the first autocorrelation? Now raise it to 20: where does the −0.5 go? When does the noise "win", and when does the real price movement?<br>Tick size: set the price level to $2 with a 1-cent tick, then to $300. Which one looks like the Pfizer chart from the lecture?</div></div>
+</section>
+
+<!-- 2 -->
+<section class="tab" id="t-nonsync">
+ <div class="grid">
+  <div class="card"><h2>Two stocks, one piece of common news</h2>
+   <label for="n-r">True correlation between the two stocks' returns: <b id="n-rv"></b></label><input type="range" id="n-r" min="0" max="1" step="0.05" value="0.7">
+   <label for="n-p">Probability that Y's closing price is stale (no trade that day): <b id="n-pv"></b></label><input type="range" id="n-p" min="0" max="95" step="5" value="50">
+   <label for="n-n">Number of days</label><input type="number" id="n-n" value="5000" min="500" max="50000">
+   <div class="btns"><button id="n-go">New simulation</button></div>
+   <div class="tiles" id="n-tiles"></div>
+   <p class="note">X trades every day, Y not always. If Y did not trade, its "closing price" is the last trade price: today's news only gets into it tomorrow. Computed from closing prices, X's return yesterday "predicts" Y's return today, even though X has no effect on Y at all.</p></div>
+  <div class="card"><h2>Correlations: true returns (grey) and computed from closing prices (purple)</h2><div class="fig"><canvas id="n-cc"></canvas></div></div>
+ </div>
+ <div class="grid even">
+  <div class="card"><h2>Epps effect: how often we measure</h2>
+   <label for="e-x">X trades on average every <b id="e-xv"></b> seconds</label><input type="range" id="e-x" min="1" max="300" step="1" value="10">
+   <label for="e-y">Y trades on average every <b id="e-yv"></b> seconds</label><input type="range" id="e-y" min="5" max="900" step="5" value="60">
+   <div class="btns"><button id="e-go">Compute (one trading day, 6.5 hours)</button></div>
+   <p class="note">The two "fair" prices move together every second (correlation 0.6). We only see the last trade price. Returns are computed on grids from 1 second to 30 minutes, and we look at the measured correlation.</p></div>
+  <div class="card"><h2>Measured correlation vs sampling frequency (dashed: the true value)</h2><div class="fig"><canvas id="e-ch"></canvas></div></div>
+ </div>
+ <div class="card"><div class="q task">Task: stale probability 0%: what do you see? 90%: what happens to the same-day and the next-day correlation? Epps: set Y to 600 seconds. At how many minutes do the returns get back half of the true correlation? What does this mean for an intraday risk model?</div></div>
+</section>
+
+<!-- 3 -->
+<section class="tab" id="t-bookie">
+ <style>.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}</style>
+ <div class="grid">
+  <div class="card"><h2>Two horses, two stakes</h2>
+   <label for="bk-p">Horse A's true chance of winning, %: <b id="bk-pv"></b></label><input type="range" id="bk-p" min="1" max="99" value="75">
+   <label for="bk-sa">Stake on A ($)</label><input type="number" id="bk-sa" value="10000" min="0" step="100">
+   <label for="bk-sb">Stake on B ($)</label><input type="number" id="bk-sb" value="5000" min="0" step="100">
+   <label for="bk-an">Quoted odds on A, in n:m form (stake m, get m + n back)</label><div class="pair"><input type="number" id="bk-an" value="1" min="0" step="0.1" aria-label="A odds n"><input type="number" id="bk-am" value="3" min="0.01" step="0.1" aria-label="A odds m"></div>
+   <label for="bk-bn">Quoted odds on B</label><div class="pair"><input type="number" id="bk-bn" value="3" min="0" step="0.1" aria-label="B odds n"><input type="number" id="bk-bm" value="1" min="0.01" step="0.1" aria-label="B odds m"></div>
+   <div class="btns"><button id="bk-fair">Fair odds from the true chance</button><button class="alt" id="bk-bal">Stake-proportional book, 7% margin</button></div>
+   <div class="tiles" id="bk-tiles"></div></div>
+  <div class="card"><h2>The bookmaker's result in the two outcomes</h2><div class="fig"><canvas id="bk-ch"></canvas></div>
+   <div class="scroll" style="margin-top:12px"><table id="bk-tab"></table></div></div>
+ </div>
+ <div class="grid even">
+  <div class="card"><h2>Many races in a row</h2>
+   <label for="bk-n">Number of races</label><input type="number" id="bk-n" value="200" min="10" max="10000">
+   <div class="btns"><button id="bk-go">Play the season</button><button class="grey" id="bk-clr">Clear</button></div>
+   <p class="note">The same odds and stakes in every race; the winner is drawn with the true chance. The curve is the bookmaker's cumulative result. Each new season is added to the chart (the last five are kept), dashed: expected result.</p>
+   <div class="tiles" id="bk-tiles2"></div></div>
+  <div class="card"><h2>Cumulative result</h2><div class="fig"><canvas id="bk-paths"></canvas></div></div>
+ </div>
+ <div class="card"><div class="q task">Task: play the season three times with fair odds. How widely do the final results scatter? Then with the stake-proportional book: what happens to the dispersion? Finally: the bookmaker knows that A's chance is 75%, but the stakes come in 50-50. Which odds should it quote? What happens if a professional bettor also sees the 75%?</div></div>
+</section>
+
+<!-- 4 -->
+<section class="tab" id="t-lottery">
+ <div class="grid even">
+  <div class="card"><h2>The price of a heads-ticket for a risk-averse buyer</h2>
+   <label for="l-W">The buyer's wealth ($): <b id="l-Wv"></b></label><input type="range" id="l-W" min="100" max="100000" step="100" value="2000">
+   <label for="l-g">Degree of risk aversion (γ, power utility): <b id="l-gv"></b></label><input type="range" id="l-g" min="0" max="8" step="0.1" value="2">
+   <div class="tiles" id="l-tiles"></div>
+   <p class="note">The ticket pays $1,000 on heads and $0 on tails. The certainty equivalent is the amount for which the owner would be just willing to sell the ticket. γ = 0: risk-neutral, the price is the expected value.</p></div>
+  <div class="card"><h2>Utility: the ticket's expected utility and the certainty equivalent</h2><div class="fig"><canvas id="l-ch"></canvas></div></div>
+ </div>
+ <div class="grid even">
+  <div class="card"><h2>Many tickets: one throw or many separate throws?</h2>
+   <label for="l-n">Number of tickets: <b id="l-nv"></b></label><input type="range" id="l-n" min="1" max="1000" step="1" value="100">
+   <label for="l-m">Mode</label><select id="l-m"><option value="ind">a separate throw for each ticket</option><option value="one">one common throw for all tickets</option></select>
+   <div class="tiles" id="l-tiles2"></div>
+   <p class="note">10,000 repetitions. The histogram shows the average payout per ticket. With independent throws the st.dev. is 500/√n; with one common throw it stays 500, however many tickets there are.</p></div>
+  <div class="card"><h2>Average payout per ticket ($)</h2><div class="fig"><canvas id="l-h"></canvas></div></div>
+ </div>
+ <div class="card"><div class="q task">Task: with $2,000 of wealth and γ = 2, how much does the buyer give for the ticket? What happens with $100,000 of wealth? Why? (If the stake is small relative to wealth, everyone is close to risk-neutral.) Then: 1,000 tickets with one common throw versus separate throws. In which case does the risk disappear, and why does it not depend on the number of tickets?</div></div>
+</section>
+
+<!-- 5 -->
+<section class="tab" id="t-q">
+ <div class="grid">
+  <div class="card"><h2>One step, two states</h2>
+   <label for="q-S">Today's price S<sub>0</sub> ($): <b id="q-Sv"></b></label><input type="range" id="q-S" min="50" max="150" value="100">
+   <label for="q-u">Up branch, %: <b id="q-uv"></b></label><input type="range" id="q-u" min="0" max="90" value="30">
+   <label for="q-d">Down branch, %: <b id="q-dv"></b></label><input type="range" id="q-d" min="0" max="60" value="20">
+   <label for="q-r">Risk-free rate r, %: <b id="q-rv"></b></label><input type="range" id="q-r" min="0" max="40" step="0.5" value="0">
+   <label for="q-p">Real probability of the up branch p, %: <b id="q-pv"></b></label><input type="range" id="q-p" min="1" max="99" value="60">
+   <label for="q-ty">Payoff to price</label><select id="q-ty"><option value="call">call option, K = 100 (max(S − 100, 0))</option><option value="put">put option, K = 100 (max(100 − S, 0))</option><option value="au">Arrow ticket on the up branch ($1 if up)</option><option value="ad">Arrow ticket on the down branch ($1 if down)</option><option value="fwd">forward purchase at K = S₀ (S − S₀)</option><option value="dig">extra: digital, pays $10 if S &gt; 100</option><option value="stock">extra: the share itself</option><option value="str">extra: straddle, K = 100 (|S − 100|)</option><option value="bond">extra: risk-free bond paying $100</option></select>
+   <div class="tiles" id="q-tiles"></div></div>
+  <div class="card"><h2>Replication: how many shares and how much bond copy the payoff?</h2>
+   <div class="scroll"><table id="q-tab"></table></div>
+   <div class="q" id="q-msg"></div></div>
+ </div>
+ <div class="grid even">
+  <div class="card"><h2>The price as a function of p: arbitrage price (purple) and "real expected value, discounted" (orange)</h2><div class="fig"><canvas id="q-ch"></canvas></div></div>
+  <div class="card"><h2>Three states: Arrow prices and the risk-neutral q</h2>
+   <label for="q3-p">Recession: real probability <b id="q3-pv"></b>%</label><input type="range" id="q3-p" min="1" max="45" value="20">
+   <label for="q3-r">"Importance" of $1 received in a recession, relative to normal times: <b id="q3-rv"></b>×</label><input type="range" id="q3-r" min="0.2" max="4" step="0.1" value="1.8">
+   <label for="q3-b">"Importance" of $1 received in a boom: <b id="q3-bv"></b>×</label><input type="range" id="q3-b" min="0" max="1.2" step="0.05" value="0.6">
+   <div class="fig s"><canvas id="q3-ch"></canvas></div>
+   <p class="note" id="q3-txt"></p></div>
+ </div>
+ <div class="card"><div class="q task">Task: move the p slider from 5% to 95%. What changes in the replication table? Nothing. Why? Then set r = 5%: which way does q move? When would q be ≥ 1 or ≤ 0, and what would that mean (an arbitrage between the share and the bond)? Three states: set the importance to 1 everywhere. When does q equal p?</div></div>
+</section>
+
+<!-- 6 -->
+<section class="tab" id="t-forward">
+ <div class="grid">
+  <div class="card"><h2>A one-year forward contract</h2>
+   <label for="f-S">Today's price S<sub>0</sub> ($): <b id="f-Sv"></b></label><input type="range" id="f-S" min="50" max="150" value="100">
+   <label for="f-r">Risk-free rate r, %: <b id="f-rv"></b></label><input type="range" id="f-r" min="0" max="20" step="0.5" value="5">
+   <label for="f-mu">Analysts' expected return, %: <b id="f-muv"></b></label><input type="range" id="f-mu" min="-20" max="40" value="12">
+   <label for="f-D">Dividend in one year, just before maturity ($): <b id="f-Dv"></b></label><input type="range" id="f-D" min="0" max="20" step="0.5" value="0">
+   <label for="f-K">Forward price quoted in the market K ($): <b id="f-Kv"></b></label><input type="range" id="f-K" min="50" max="250" step="0.5" value="112">
+   <div class="tiles" id="f-tiles"></div></div>
+  <div class="card"><h2>Cash flows: the arbitrage that fits K</h2>
+   <div class="scroll"><table id="f-tab"></table></div>
+   <div class="q" id="f-msg"></div></div>
+ </div>
+ <div class="grid even">
+  <div class="card"><h2>Sure profit in one year vs the quoted K</h2><div class="fig"><canvas id="f-ch"></canvas></div></div>
+  <div class="card"><h2>Game: you are the arbitrageur</h2>
+   <p class="note">We draw an S<sub>0</sub>, an r and a quoted K. Decide what you do. After the right answer we show the calculation. No dividend.</p>
+   <div class="btns"><button id="fg-new">New quote</button></div>
+   <div class="q" id="fg-q">Press "New quote".</div>
+   <div class="btns"><button class="alt" id="fg-buy">Buy forward, short the share</button><button class="warn" id="fg-sell">Sell forward, buy the share from a loan</button><button class="grey" id="fg-none">No free money</button></div>
+   <div class="q" id="fg-res"></div></div>
+ </div>
+ <div class="card"><div class="q task">Task: move the expected return from −20% to +40%. What changes in the table and in the fair K? Nothing. Then set an $8 dividend: why does the fair K fall by exactly that much? (Because the replicator receives the dividend and uses it to repay part of the loan.) Game: at least 5 rounds, the goal is 100%.</div></div>
+</section>
+
+<!-- 7 -->
+<section class="tab" id="t-casino">
+ <div class="grid">
+  <div class="card"><h2>A casino game with $1 bets</h2>
+   <label for="c-A">You want to win this much, A ($): <b id="c-Av"></b></label><input type="range" id="c-A" min="1" max="100" value="20">
+   <label for="c-B">You can lose this much, B ($): <b id="c-Bv"></b></label><input type="range" id="c-B" min="1" max="100" value="10">
+   <label for="c-p">Probability of heads, % (50 = fair): <b id="c-pv"></b></label><input type="range" id="c-p" min="40" max="60" step="0.5" value="50">
+   <label for="c-n">Steps in one game</label><input type="number" id="c-n" value="500" min="10" max="5000">
+   <label for="c-g">Number of games drawn</label><input type="number" id="c-g" value="100" min="1" max="300">
+   <div class="btns"><button id="c-go">Play</button><button class="alt" id="c-stat">Statistics of 10,000 games</button></div>
+   <div class="tiles" id="c-tiles"></div>
+   <p class="note">A copy of the Matlab demo: each path stops when it reaches +A or −B. With a fair coin the chance of winning is B/(A + B), the average length of a game is A·B steps, and the average final wealth is 0.</p></div>
+  <div class="card"><h2>Wealth paths (green: we won, orange: we lost, grey: still going)</h2><div class="fig" style="height:420px"><canvas id="c-ch"></canvas></div></div>
+ </div>
+ <div class="grid even">
+  <div class="card"><h2>Transformed processes: which one stays fair?</h2>
+   <label for="c-tr">What should we draw from the random walk X?</label><select id="c-tr"><option value="x">X (the walk itself)</option><option value="x2">X²</option><option value="x2t">X² − t</option><option value="x3">X³</option><option value="x3t">X³ − 3·t·X</option><option value="abs">|X|</option><option value="exp">e^X / (cosh 1)^t</option></select>
+   <div class="btns"><button id="c-trgo">Draw (2,000 paths)</button></div>
+   <div class="tiles" id="c-trtiles"></div>
+   <p class="note">Purple: 30 paths drawn. Thick green: the average of the 2,000 paths at each time. If the average stays flat at its starting value, the process is a martingale (or at least the simulation does not refute it). Fair coin, 200 steps.</p></div>
+  <div class="card"><h2>Paths and their average</h2><div class="fig"><canvas id="c-trch"></canvas></div></div>
+ </div>
+ <div class="card"><div class="q task">Task: A = 20, B = 10, fair coin: the winning chance from 10,000 games against B/(A + B). The average length against A·B = 200. Then set the probability of heads to 49% (roughly roulette): how much worse is the chance of winning? Transformations: X² grows, X² − t does not. Why exactly t? (Because every step raises the expected value of X² by 1.)</div></div>
+</section>
+
+<!-- 8 -->
+<section class="tab" id="t-martingale">
+ <div class="grid">
+  <div class="card"><h2>Multiplicative wealth: X<sub>t</sub> = Y<sub>1</sub>·Y<sub>2</sub>·…·Y<sub>t</sub></h2>
+   <label for="mg-u">Up multiplier u: <b id="mg-uv"></b></label><input type="range" id="mg-u" min="1" max="4" step="0.05" value="2">
+   <label for="mg-d">Down multiplier d: <b id="mg-dv"></b></label><input type="range" id="mg-d" min="0.05" max="1" step="0.05" value="0.5">
+   <label for="mg-p">Probability of an up step p, %: <b id="mg-pv"></b></label><input type="range" id="mg-p" min="0" max="100" step="0.1" value="33">
+   <label for="mg-T">Number of steps: <b id="mg-Tv"></b></label><input type="range" id="mg-T" min="10" max="200" value="50">
+   <div class="btns"><button id="mg-fair">Set p so that E[Y] = 1</button><button class="alt" id="mg-go">New simulation</button></div>
+   <div class="tiles" id="mg-tiles"></div>
+   <p class="note">A copy of the Matlab demo (u = 2, d = ½, p = ⅓ is the original). E[Y] = p·u + (1 − p)·d. If this is 1, wealth is a martingale. Yet the typical path goes to zero if E[ln Y] = p·ln u + (1 − p)·ln d is negative: the expected value is held up by rare, huge paths.</p></div>
+  <div class="card"><h2>1,000 paths (log scale), mean (green), median (orange)</h2><div class="fig" style="height:420px"><canvas id="mg-ch"></canvas></div></div>
+ </div>
+ <div class="grid even">
+  <div class="card"><h2>Distribution of final wealth (log<sub>10</sub> scale), 1,000 paths</h2><div class="fig"><canvas id="mg-h"></canvas></div></div>
+  <div class="card"><h2>What is the chance of ending above the starting value?</h2>
+   <div class="tiles" id="mg-tiles2"></div>
+   <p class="note">For a martingale the expected value does not change, but the probability of "being above" can be anything. The split between the median and the expected value comes entirely from risk (the st.dev. of Y): the same thing as the gap between the arithmetic and the geometric mean in the first practice lab.</p></div>
+ </div>
+ <div class="card" style="margin-bottom:24px"><div class="q task">Task: u = 2, d = 0.5, p = 33%: is it fair? (E[Y] = 1.0 rounded; at exactly ⅓ it is.) How many paths are above 1 after 50 steps? Increase T to 200. Then set p to 50%: now E[Y] = 1.25, not a martingale, and yet… how many paths go to zero? Look for a u, d, p triple where the typical path of the martingale goes up. (You won't find one: E[Y] = 1 and, by Jensen, E[ln Y] ≤ 0.)</div></div>
+ <h2 style="margin:8px 0 14px;font-size:26px">Extra: betting systems on a fair game</h2>
+ <div class="grid">
+  <div class="card"><h2>Betting systems</h2>
+   <label for="m-s">Strategy</label><select id="m-s"><option value="dbl">doubling ("martingale"): double after a loss</option><option value="flat">flat: always the base bet</option><option value="dal">d'Alembert: +1 unit after a loss, −1 after a win</option><option value="par">Paroli: double after a win, reset after 3 wins</option></select>
+   <label for="m-p">Probability of winning a round, %: <b id="m-pv"></b></label><input type="range" id="m-p" min="40" max="55" step="0.1" value="50">
+   <label for="m-w">Starting bankroll: <b id="m-wv"></b></label><input type="range" id="m-w" min="10" max="1000" step="10" value="100">
+   <label for="m-L">Table limit (largest bet allowed): <b id="m-Lv"></b></label><input type="range" id="m-L" min="1" max="1024" step="1" value="64">
+   <label for="m-n">Rounds: <b id="m-nv"></b></label><input type="range" id="m-n" min="10" max="1000" step="10" value="200">
+   <label for="m-q">Quit when ahead by (0: never): <b id="m-qv"></b></label><input type="range" id="m-q" min="0" max="100" value="0">
+   <div class="btns"><button id="m-go">2,000 players</button></div>
+   <div class="tiles" id="m-tiles"></div>
+   <p class="note">Base bet: 1 unit, paid 1:1. No bet can exceed the table limit or the bankroll. If the game is fair, every player's wealth is a martingale whatever the system: E[W<sub>n+1</sub> | past] = W<sub>n</sub>.</p></div>
+  <div class="card"><h2>Wealth of 40 players</h2><div class="fig"><canvas id="m-ch"></canvas></div></div>
+ </div>
+ <div class="grid even">
+  <div class="card"><h3>Average wealth across 2,000 players, ±2 standard errors</h3><div class="fig s"><canvas id="m-avg"></canvas></div></div>
+  <div class="card"><h3>Distribution of final wealth</h3><div class="fig s"><canvas id="m-h"></canvas></div></div>
+ </div>
+ <div class="card"><div class="q task">Task: run doubling with a fair coin. What share of players are ahead, and what is the average? Now raise the table limit to 1,024 and the bankroll to 1,000: what changes, and what doesn't? Set "quit when ahead by 1": is this a way to beat a fair game? Then set p = 48.6% (roulette).</div></div>
+</section>
+
+<!-- 9 -->
+<section class="tab" id="t-exam">
+ <style>.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px}.pick button{background:var(--bg);color:var(--ink);border:1px solid var(--bd);font-weight:400;text-align:left;min-height:40px}.pick button[aria-pressed=true]{border:2px solid var(--pur)}.pick button.ok{background:var(--purtint)}
+ .yn{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}.yn span{margin-right:4px}.yn button{min-width:64px}.yn button.on{outline:3px solid var(--ink);outline-offset:2px}</style>
+ <div class="card" style="margin-bottom:20px"><h2>Choose a process, make your guess, then check it with simulation</h2><div class="pick" id="x-pick"></div><p class="note" id="x-score" style="margin:10px 0 0"></p></div>
+ <div class="grid">
+  <div class="card"><h2 id="x-name"></h2><p class="note" id="x-desc"></p>
+   <div class="yn"><span>Martingale?</span><button class="alt" data-k="m" data-v="1">yes</button><button class="warn" data-k="m" data-v="0">no</button><span style="margin-left:14px">Markov?</span><button class="alt" data-k="k" data-v="1">yes</button><button class="warn" data-k="k" data-v="0">no</button></div>
+   <div class="btns"><button class="grey" id="x-sol">Show the solution without guessing</button></div>
+   <div class="q" id="x-fb" hidden></div></div>
+  <div class="card"><h2>40 paths</h2><div class="fig"><canvas id="x-ch"></canvas></div></div>
+ </div>
+ <div class="grid even">
+  <div class="card"><h2>Martingale test: the average of 3,000 paths (with a ±2 standard error band)</h2><div class="fig"><canvas id="x-avg"></canvas></div>
+   <p class="note">For a martingale the average stays at the starting value. If it leaves the band, there is drift. This is necessary but not sufficient: the conditional expected value must equal today's value for every history.</p></div>
+  <div class="card"><h2>Markov test: the same value today, two different pasts, the distribution of the future</h2>
+   <label for="x-split">How to split the past</label><select id="x-split"><option value="dir">where we came from: from above or from below (the direction of the last 5 steps)</option><option value="last">how big the last step was (a big or a small jump)</option><option value="vol">extra: how we got here, calm or wild (the size of the last 5 moves)</option></select>
+   <div class="fig s"><canvas id="x-mk"></canvas></div>
+   <p class="note" id="x-mkt"></p></div>
+ </div>
+ <div class="card"><div class="q task">For the exam: justify both answers for every process in one sentence. In the Markov test the two histograms can differ a little even when the process is Markov (random fluctuation): the question is whether the past matters systematically. Find a process that is a martingale but not Markov, and one that is Markov but not a martingale.</div></div>
+</section>
+
+<!-- 10 -->
+<section class="tab" id="t-stopping">
+ <div class="grid">
+  <div class="card"><h2>Step by step: can I stop now?</h2>
+   <label for="st-r">Rule</label><select id="st-r">
+    <option value="hit">First time we reach +6</option><option value="peak">The first local peak</option><option value="after">One step after the first local peak</option><option value="t30">At step 30, whatever happens</option><option value="last0">The last time X = 0</option><option value="max">At the highest point of the path</option><option value="dd">When we fall 4 below the peak so far</option><option value="last3">The last moment when X ≥ 3 still holds</option></select>
+   <p class="note" id="st-desc"></p>
+   <div class="btns"><button id="st-new">New path</button><button class="alt" id="st-1">+1 step</button><button class="alt" id="st-5">+5 steps</button><button class="warn" id="st-end">To the end</button></div>
+   <div class="q" id="st-msg"></div></div>
+  <div class="card"><h2>The path as far as we have seen it (the vertical line is "today")</h2><div class="fig"><canvas id="st-ch"></canvas></div></div>
+ </div>
+ <div class="grid even">
+  <div class="card"><h2>Testing the optional stopping theorem: E[X<sub>τ</sub>] = X<sub>0</sub>?</h2>
+   <label for="os-r">Stopping rule</label><select id="os-r"><option value="ab">stop at +A or −B (A = 20, B = 10)</option><option value="t100">stop at step 100</option><option value="cap">stop at +20, but at step 200 at the latest</option><option value="inf">stop at +20, however long it takes (max 20,000 steps)</option><option value="dbl">doubling strategy with $100 capital, until one win or ruin</option></select>
+   <div class="btns"><button id="os-go">5,000 games</button></div>
+   <div class="tiles" id="os-tiles"></div>
+   <p class="note" id="os-txt"></p></div>
+  <div class="card"><h2>Distribution of X<sub>τ</sub></h2><div class="fig"><canvas id="os-h"></canvas></div></div>
+ </div>
+ <div class="card" style="margin-bottom:20px"><h2>Quick quiz: stopping time or not?</h2><div class="ex" id="qz"></div><p class="note" id="qz-sc" style="margin-top:10px"></p></div>
+ <div class="card" style="margin-bottom:24px"><div class="q task">Task: choose the "first local peak" rule and step one at a time. When do you find out that you were at the peak? Then the theorem: with the "+20, however long" rule, why is the average not 0, even though the rule is a stopping time and the walk is a martingale? (There is no bound on the time, and the paths running towards −∞ only stop at step 20,000.) Doubling: a 97% winning rate, and still the average is 0.</div></div>
+ <h2 style="margin:8px 0 14px;font-size:26px">Extra: six rules, 2,000 paths, where they stop</h2>
+ <div class="grid">
+  <div class="card"><h2>When do we stop the random walk?</h2>
+   <label for="s-r">Rule</label><select id="s-r">
+    <option value="fix">τ = N: stop at a fixed time</option>
+    <option value="exit" selected>τ = first time S hits +a or −b</option>
+    <option value="hit">τ = first time S hits +a (or N, if never)</option>
+    <option value="pre">τ = one step before S first hits +a</option>
+    <option value="max">τ = the time of the maximum of S up to N</option>
+    <option value="last">τ = the last visit to 0 before N</option></select>
+   <label for="s-a">Upper level a: <b id="s-av"></b></label><input type="range" id="s-a" min="1" max="30" value="5">
+   <label for="s-b">Lower level −b, b: <b id="s-bv"></b></label><input type="range" id="s-b" min="1" max="30" value="5">
+   <label for="s-N">Horizon / cap N: <b id="s-Nv"></b></label><input type="range" id="s-N" min="10" max="2000" step="10" value="500">
+   <div class="btns"><button id="s-go">2,000 paths</button></div>
+   <div class="tiles" id="s-tiles"></div>
+   <div class="q" id="s-msg"></div></div>
+  <div class="card"><h2>Paths and where they stop</h2><div class="fig"><canvas id="s-ch"></canvas></div></div>
+ </div>
+ <div class="grid even">
+  <div class="card"><h3>Distribution of S<sub>τ</sub></h3><div class="fig s"><canvas id="s-h"></canvas></div></div>
+  <div class="card"><h3>Distribution of τ</h3><div class="fig s"><canvas id="s-th"></canvas></div></div>
+ </div>
+ <div class="card"><div class="q task">Optional stopping: for a stopping time τ and a martingale S, E[S<sub>τ</sub>] = S<sub>0</sub> = 0 if τ is bounded (or if S stays bounded up to τ). Task: check it for the first two rules. Why does "first hit +a" seem to give a sure profit, and what does the cap N do to it? The last three rules look into the future: show that each of them "beats" a fair game.</div></div>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const probe=document.createElement('i');probe.hidden=true;document.body.append(probe);const css=v=>{probe.style.color=`var(${v})`;return getComputedStyle(probe).color||'rgb(128,128,128)'};
+const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
+const C={txt:()=>isDark()?'rgb(225,225,230)':'rgb(40,40,48)',ink:()=>isDark()?'rgb(199,146,184)':'rgb(90,24,70)',red:()=>'rgb(214,140,30)',sl:()=>css('--sl'),mut:()=>isDark()?'rgb(160,160,170)':'rgb(115,115,125)',grn:()=>isDark()?'rgb(76,197,138)':'rgb(29,107,69)',rule:()=>isDark()?'rgba(255,255,255,0.10)':'rgba(0,0,0,0.08)'};
+let spare=null;
+const randn=()=>{if(spare!==null){const s=spare;spare=null;return s}let u=0;while(u===0)u=Math.random();const v=Math.random(),r=Math.sqrt(-2*Math.log(u));spare=r*Math.sin(2*Math.PI*v);return r*Math.cos(2*Math.PI*v)};
+const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+const sdp=a=>{const m=mean(a);return Math.sqrt(a.reduce((s,x)=>s+(x-m)**2,0)/a.length)};
+const median=a=>{const s=[...a].sort((x,y)=>x-y),n=s.length;return n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2};
+const pct=(x,d=1)=>isFinite(x)?(x*100).toFixed(d)+'%':'n/a';
+const num=(x,d=2)=>isFinite(x)?x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}):'n/a';
+const tiles=(id,arr)=>{$(id).innerHTML=arr.map(([v,l])=>`<div class="tile"><b>${v}</b><span>${l}</span></div>`).join('')};
+const charts={};
+const base=()=>({responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{labels:{color:C.txt(),boxWidth:14,font:{size:12}}}},scales:{x:{ticks:{color:C.mut(),maxTicksLimit:8},grid:{color:C.rule()}},y:{ticks:{color:C.mut()},grid:{color:C.rule()}}}});
+const draw=(id,type,data,opt={})=>{if(!window.Chart)return;if(charts[id])charts[id].destroy();const o=base();for(const k in opt){if(k==='scales'){for(const a in opt.scales)o.scales[a]=Object.assign(o.scales[a]||{},opt.scales[a])}else if(k==='plugins'){Object.assign(o.plugins,opt.plugins)}else o[k]=opt[k]}charts[id]=new Chart($(id),{type,data,options:o})};
+const line=(label,data,color,extra={})=>Object.assign({label,data,borderColor:color,backgroundColor:color,pointRadius:0,borderWidth:2,tension:0},extra);
+const hist=(arr,lo,hi,n)=>{const w=(hi-lo)/n,c=new Array(n).fill(0);for(const x of arr){const i=Math.floor((x-lo)/w);if(i>=0&&i<n)c[i]++}return{c,w,mid:c.map((_,i)=>lo+(i+.5)*w)}};
+const bind=(ids,fn)=>ids.forEach(i=>$(i).addEventListener('input',fn));
+const show=(id,v)=>{$(id).textContent=v};
+const alpha=(c,a)=>c.startsWith('rgb(')?c.replace('rgb(','rgba(').replace(')',`,${a})`):c;
+const xt=t=>({title:{display:true,text:t,color:C.mut()}});
+const acf=(x,L)=>{const m=mean(x),v=x.reduce((s,y)=>s+(y-m)**2,0),o=[];for(let k=1;k<=L;k++){let c=0;for(let i=k;i<x.length;i++)c+=(x[i]-m)*(x[i-k]-m);o.push(v>0?c/v:NaN)}return o};
+const corr=(a,b)=>{const ma=mean(a),mb=mean(b);let sab=0,sa=0,sb=0;for(let i=0;i<a.length;i++){const x=a[i]-ma,y=b[i]-mb;sab+=x*y;sa+=x*x;sb+=y*y}return sa>0&&sb>0?sab/Math.sqrt(sa*sb):NaN};
+const clamp=(x,lo,hi,d)=>{x=+x;return isFinite(x)?Math.min(hi,Math.max(lo,x)):d};
+const histBar=(id,data,color,xl,extra={})=>{const h=hist(data,extra.lo,extra.hi,extra.n||40);draw(id,'bar',{labels:h.mid.map(v=>num(v,extra.d??0)),datasets:[{label:'share',data:h.c.map(c=>c/data.length),backgroundColor:color,barPercentage:1,categoryPercentage:1}].concat(extra.more||[])},{plugins:{legend:{display:false}},scales:{x:xt(xl),y:{min:0,ticks:{color:C.mut(),callback:v=>pct(v,0)}}}})};
+
+/* ---------- 1 bid-ask bounce ---------- */
+function bounce(){const S=+$('b-S').value,sg=+$('b-sg').value,n=clamp($('b-n').value,20,20000,300);show('b-Sv',S);show('b-sgv',sg);
+ const Ps=[28.5],P=[];for(let t=0;t<n;t++){if(t)Ps.push(Ps[t-1]+sg/100*randn());P.push(Ps[t]+(Math.random()<.5?1:-1)*S/200)}
+ const dP=P.slice(1).map((p,i)=>p-P[i]),dPs=Ps.slice(1).map((p,i)=>p-Ps[i]),a=acf(dP,10),as=acf(dPs,10),th=S||sg?-(S*S/4)/(S*S/2+sg*sg):NaN;
+ tiles('b-tiles',[[num(a[0]),'measured ρ₁ (P)'],[num(th),'theoretical ρ₁ = −(S²/4)/(S²/2+σ²)'],[num(sdp(dP),3)+' $','st.dev. of ΔP'],[num(sdp(dPs),3)+' $','st.dev. of ΔP*']]);
+ const k=Math.min(150,n),lab=[...Array(k)].map((_,i)=>i);
+ draw('b-ch','line',{labels:lab,datasets:[line('fair price P*',Ps.slice(0,k),C.grn(),{borderWidth:2}),line('observed trade price P',P.slice(0,k),C.ink(),{borderWidth:1.3})]},{scales:{x:xt('trade number'),y:{ticks:{color:C.mut(),callback:v=>'$'+num(v,2)}}}});
+ const L=[...Array(10)].map((_,i)=>i+1);
+ draw('b-acf','bar',{labels:L,datasets:[{label:'changes of P*',data:as.map(v=>isFinite(v)?v:null),backgroundColor:C.sl()},{label:'changes of P',data:a,backgroundColor:C.ink()}]},{scales:{x:xt('lag'),y:{suggestedMin:-.6,suggestedMax:.2}}})}
+bind(['b-S','b-sg'],bounce);$('b-go').onclick=bounce;$('b-n').addEventListener('change',bounce);
+
+function tick(){const L=+$('k-L').value,tk=+$('k-t').value,t=tk/100;show('k-Lv',L);show('k-tv',num(tk,1));
+ let x=L,prev=Math.max(t,Math.round(x/t)*t);const r=[];
+ for(let i=0;i<20000;i++){x*=Math.exp(4e-4*randn());const o=Math.max(t,Math.round(x/t)*t);r.push(Math.log(o/prev)*1e4);prev=o}
+ const h=hist(r,-15,15,120),out=r.filter(v=>Math.abs(v)>=15).length/r.length,zero=r.filter(v=>v===0).length/r.length;
+ draw('k-ch','bar',{datasets:[{label:'share',data:h.mid.map((m,i)=>({x:m,y:h.c[i]/r.length})),backgroundColor:C.ink(),barPercentage:1,categoryPercentage:1}]},{plugins:{legend:{display:false}},scales:{x:{type:'linear',min:-15,max:15,title:{display:true,text:'one-minute log return, basis points',color:C.mut()}},y:{min:0,title:{display:true,text:'share',color:C.mut()}}}});
+ $('k-txt').textContent=`One tick is ${num(tk,1)} cent${tk===1?'':'s'}, that's ${num(t/L*1e4,1)} basis points at this price: a one-minute return can only be (close to) a multiple of it. The true st.dev. of the return is 4 bp. Zero returns: ${pct(zero)}${out>.001?`; ${pct(out)} of returns fall outside ±15 bp`:''}.`}
+bind(['k-L','k-t'],tick);
+
+/* ---------- 2 non-synchronous trading ---------- */
+let valsOn=0;const vals=()=>{if(valsOn||!window.Chart||!Chart.register)return;valsOn=1;Chart.register({id:'vals',afterDatasetsDraw(ch,_,o){if(!o||!o.on)return;const x=ch.ctx;ch.data.datasets.forEach((d,i)=>{const m=ch.getDatasetMeta(i);if(m.hidden)return;m.data.forEach((el,j)=>{const v=d.data[j];if(!isFinite(v))return;x.save();x.font='12px Inter,sans-serif';x.fillStyle=C.txt();x.textAlign='center';x.textBaseline=v>=0?'bottom':'top';x.fillText((o.fmt||num)(v),el.x,el.y+(v>=0?-3:3));x.restore()})})}})};
+function nonsync(){vals();const rho=+$('n-r').value,pi=+$('n-p').value/100,n=clamp($('n-n').value,500,50000,5000);show('n-rv',rho.toFixed(2));show('n-pv',$('n-p').value+'%');
+ const X=[],Y=[],O=[];let acc=0;
+ for(let t=0;t<n;t++){const z=randn(),y=rho*z+Math.sqrt(1-rho*rho)*randn();X.push(z);Y.push(y);acc+=y;if(Math.random()>=pi){O.push(acc);acc=0}else O.push(0)}
+ const lagc=(a,b)=>corr(a.slice(0,n-1),b.slice(1));
+ const tr=[lagc(Y,X),corr(X,Y),lagc(X,Y)],ob=[lagc(O,X),corr(X,O),lagc(X,O)];
+ tiles('n-tiles',[[num(ob[1]),'measured same-day correlation'],[num(ob[2]),'measured "predictive" correlation'],[num(rho),'true correlation'],[num(sdp(O)/sdp(Y)),'Y st.dev.: measured / true']]);
+ draw('n-cc','bar',{labels:['corr(Y yesterday, X today)','corr(X today, Y today)','corr(X yesterday, Y today)'],datasets:[{label:'true returns',data:tr,backgroundColor:C.sl()},{label:'computed from closing prices',data:ob,backgroundColor:C.ink()}]},{plugins:{vals:{on:true}},scales:{y:{min:Math.min(0,...tr,...ob)-.05,max:1}}})}
+const EG=[[1,'1 s'],[5,'5 s'],[15,'15 s'],[30,'30 s'],[60,'1 min'],[120,'2 min'],[300,'5 min'],[600,'10 min'],[900,'15 min'],[1800,'30 min']];
+function epps(){const lx=+$('e-x').value,ly=+$('e-y').value;show('e-xv',lx);show('e-yv',ly);
+ const T=23400,s=1e-4,r=.6,ox=new Float64Array(T+1),oy=new Float64Array(T+1);let fx=0,fy=0;
+ for(let t=1;t<=T;t++){const z=randn();fx+=s*z;fy+=s*(r*z+Math.sqrt(1-r*r)*randn());ox[t]=Math.random()<1/lx?fx:ox[t-1];oy[t]=Math.random()<1/ly?fy:oy[t-1]}
+ const mc=EG.map(([h])=>{const a=[],b=[];for(let t=h;t<=T;t+=h){a.push(ox[t]-ox[t-h]);b.push(oy[t]-oy[t-h])}return corr(a,b)});
+ draw('e-ch','line',{labels:EG.map(g=>g[1]),datasets:[line('measured correlation',mc,C.ink(),{pointRadius:4}),line('true correlation 0.6',EG.map(()=>r),C.grn(),{borderDash:[6,4],borderWidth:1.5})]},{scales:{x:xt('sampling frequency of the returns'),y:{min:0,max:.8}}})}
+bind(['n-r','n-p'],nonsync);$('n-go').onclick=nonsync;$('e-go').onclick=epps;bind(['e-x','e-y'],()=>{show('e-xv',$('e-x').value);show('e-yv',$('e-y').value)});
+
+/* ---------- 3 bookmaker ---------- */
+const usd=x=>{if(!isFinite(x))return'n/a';x=Math.round(x);return(x<0?'−':'')+'$'+Math.abs(x).toLocaleString('en-US')};
+const nm=(a,b)=>{const f=x=>+x.toFixed(2);return[f(a),f(b)]};
+const setOdds=(n1,m1,n2,m2)=>{[$('bk-an').value,$('bk-am').value]=nm(n1,m1);[$('bk-bn').value,$('bk-bm').value]=nm(n2,m2);bookie()};
+let BS=[];
+function bkState(){const p=+$('bk-p').value/100,sa=Math.max(0,+$('bk-sa').value||0),sb=Math.max(0,+$('bk-sb').value||0),an=Math.max(0,+$('bk-an').value||0),am=Math.max(.01,+$('bk-am').value||1),bn=Math.max(0,+$('bk-bn').value||0),bm=Math.max(.01,+$('bk-bm').value||1);
+ const T=sa+sb,pa=sa*(am+an)/am,pb=sb*(bm+bn)/bm,ra=T-pa,rb=T-pb;return{p,sa,sb,an,am,bn,bm,T,pa,pb,ra,rb,ia:am/(am+an),ib:bm/(bm+bn),ev:p*ra+(1-p)*rb}}
+function bookie(){vals();const S=bkState();show('bk-pv',$('bk-p').value);
+ tiles('bk-tiles',[[usd(S.ev),'expected result'],[pct(S.ia+S.ib),'sum of the book (100% = fair)'],[usd(Math.abs(S.ra-S.rb)),'gap between the two outcomes']]);
+ draw('bk-ch','bar',{labels:[`if A wins (${pct(S.p,0)})`,`if B wins (${pct(1-S.p,0)})`],datasets:[{label:'bookmaker result',data:[S.ra,S.rb],backgroundColor:C.ink()}]},{plugins:{legend:{display:false},vals:{on:true,fmt:usd}},scales:{y:{ticks:{color:C.mut(),callback:v=>num(v,0)}}}});
+ const cl=v=>v>=0?'good':'bad',r=(x,d=0)=>num(x,d);
+ $('bk-tab').innerHTML=`<tr><th></th><th>Horse A</th><th>Horse B</th><th>Together</th></tr>
+ <tr><td>stake</td><td>${usd(S.sa)}</td><td>${usd(S.sb)}</td><td>${usd(S.T)}</td></tr>
+ <tr><td>odds (n:m)</td><td>${S.an}:${S.am}</td><td>${S.bn}:${S.bm}</td><td></td></tr>
+ <tr><td>implied probability m/(m + n)</td><td>${pct(S.ia)}</td><td>${pct(S.ib)}</td><td>${pct(S.ia+S.ib)}</td></tr>
+ <tr><td>payout if this horse wins</td><td>${usd(S.pa)}</td><td>${usd(S.pb)}</td><td></td></tr>
+ <tr><td>bookmaker result</td><td class="${cl(S.ra)}">${usd(S.ra)}</td><td class="${cl(S.rb)}">${usd(S.rb)}</td><td>expected ${usd(S.ev)}</td></tr>`}
+const oddsFrom=pi=>pi<=0||pi>=1?[1,1]:pi>=.5?[1,pi/(1-pi)]:[(1-pi)/pi,1];
+$('bk-fair').onclick=()=>{const p=+$('bk-p').value/100,[a1,a2]=oddsFrom(p),[b1,b2]=oddsFrom(1-p);setOdds(a1,a2,b1,b2)};
+$('bk-bal').onclick=()=>{const sa=Math.max(0,+$('bk-sa').value||0),sb=Math.max(0,+$('bk-sb').value||0),T=sa+sb;if(!T)return;const ia=Math.min(.99,sa/T*1.07),ib=Math.min(.99,sb/T*1.07),[a1,a2]=oddsFrom(ia),[b1,b2]=oddsFrom(ib);setOdds(a1,a2,b1,b2)};
+function bkSim(){const S=bkState(),n=clamp($('bk-n').value,10,10000,200),path=[0];let w=0;for(let i=0;i<n;i++){w+=Math.random()<S.p?S.ra:S.rb;path.push(w)}
+ BS.push(path);if(BS.length>5)BS.shift();const L=Math.max(...BS.map(x=>x.length)),lab=[...Array(L)].map((_,i)=>i),cols=[C.ink(),C.grn(),C.red(),C.sl(),C.mut()];
+ const sd=Math.abs(S.ra-S.rb)*Math.sqrt(S.p*(1-S.p)*n);
+ tiles('bk-tiles2',[[usd(w),'this season\'s result'],[usd(S.ev*n),'expected result'],[usd(sd),'st.dev. of the season result']]);
+ draw('bk-paths','line',{labels:lab,datasets:BS.map((p,i)=>line('season '+(i+1),p,cols[i%5],{borderWidth:i===BS.length-1?2:1.2})).concat([line('expected',lab.map(t=>t*S.ev),C.mut(),{borderDash:[6,4],borderWidth:1.5})])},{plugins:{legend:{display:false}},scales:{x:xt('race'),y:{ticks:{color:C.mut(),callback:v=>num(v,0)}}}})}
+$('bk-go').onclick=bkSim;$('bk-clr').onclick=()=>{BS=[];if(charts['bk-paths'])charts['bk-paths'].destroy();delete charts['bk-paths'];$('bk-tiles2').innerHTML=''};
+['bk-p','bk-sa','bk-sb','bk-an','bk-am','bk-bn','bk-bm'].forEach(i=>$(i).addEventListener('input',bookie));
+
+/* ---------- 4 lottery tickets ---------- */
+const U=(x,g)=>Math.abs(g-1)<1e-9?Math.log(x):(x**(1-g)-1)/(1-g);
+const Uinv=(u,g)=>Math.abs(g-1)<1e-9?Math.exp(u):(1+(1-g)*u)**(1/(1-g));
+function lottery(){const W=+$('l-W').value,g=+$('l-g').value,X=1000;show('l-Wv',num(W,0));show('l-gv',g.toFixed(1));
+ const u=x=>U(x/W,g);/* wealth scaled by W, CE unchanged */
+ const ce=W*Uinv(.5*u(W+X)+.5*u(W),g)-W;
+ let lo=0,hi=Math.min(X,W*.999999);for(let i=0;i<80;i++){const m=(lo+hi)/2;(.5*u(W-m+X)+.5*u(W-m)>=u(W))?lo=m:hi=m}const bid=lo;
+ const us=v=>'$'+num(v,0);
+ tiles('l-tiles',[[us(500),'expected payout'],[us(ce),'certainty equivalent (what the owner would sell it for)'],[us(bid),'the most the buyer would pay'],[us(500-ce),'risk premium']]);
+ const xs=[...Array(101)].map((_,i)=>W+i*10),u0=u(W),u1=u(W+X),sc=x=>(u(x)-u0)/(u1-u0);
+ draw('l-ch','line',{datasets:[line('utility (scaled between 0 and 1)',xs.map(x=>({x,y:sc(x)})),C.ink()),line('chord: the expected utility of the ticket',[{x:W,y:0},{x:W+X,y:1}],C.mut(),{borderDash:[5,4],borderWidth:1.5}),
+  {label:'',data:[{x:W,y:.5},{x:W+X,y:.5}],borderColor:C.red(),borderDash:[2,3],borderWidth:1.2,pointRadius:0},
+  {type:'scatter',label:'',data:[{x:W+ce,y:.5}],backgroundColor:C.grn(),pointRadius:6},{type:'scatter',label:'',data:[{x:W+500,y:.5}],backgroundColor:C.red(),pointRadius:6}]},
+  {plugins:{legend:{labels:{color:C.txt(),boxWidth:14,filter:i=>!!i.text}},vals:{on:false},ptlab:{on:true,items:[[W+ce,.5,`certainty equivalent: ${num(ce,0)}`,C.grn(),-1],[W+500,.5,`expected value: ${num(500,0)}`,C.red(),1]]}},scales:{x:{type:'linear',min:W,max:W+X,title:{display:true,text:'wealth after the ticket pays out ($)',color:C.mut()}},y:{min:0,max:1.05}}})}
+let vlabOn=0;const vlab=()=>{if(vlabOn||!window.Chart||!Chart.register)return;vlabOn=1;Chart.register({id:'vlab',afterDatasetsDraw(ch){const x=ch.ctx;ch.data.datasets.forEach((d,i)=>{if(!d.vlabel)return;const m=ch.getDatasetMeta(i);if(!m.data[1])return;const p=m.data[1];x.save();x.font='12px Inter,sans-serif';x.fillStyle=d.borderColor;x.textBaseline='top';x.fillText(d.vlabel,p.x+4,p.y+2);x.restore()})}})};
+let ptOn=0;const ptlab=()=>{if(ptOn||!window.Chart||!Chart.register)return;ptOn=1;Chart.register({id:'ptlab',afterDatasetsDraw(ch,_,o){if(!o||!o.on)return;const x=ch.ctx;o.items.forEach(([px,py,t,c,side])=>{const X=ch.scales.x.getPixelForValue(px),Y=ch.scales.y.getPixelForValue(py);x.save();x.font='12px Inter,sans-serif';x.fillStyle=c;x.textAlign=side<0?'right':'left';x.textBaseline=side<0?'top':'bottom';x.fillText(t,X+side*8,Y+side*-6+(side<0?6:0));x.restore()})}})};
+const binom=(n,p)=>{if(n<60){let k=0;for(let i=0;i<n;i++)if(Math.random()<p)k++;return k}return Math.max(0,Math.min(n,Math.round(n*p+Math.sqrt(n*p*(1-p))*randn())))};
+function tickets(){const n=+$('l-n').value,one=$('l-m').value==='one',R=10000,avg=[];show('l-nv',n);
+ for(let r=0;r<R;r++){if(one){avg.push(Math.random()<.5?1000:0);continue}let k=0;if(n<=200){for(let i=0;i<n;i++)if(Math.random()<.5)k++}else k=binom(n,.5);avg.push(1000*k/n)}
+ tiles('l-tiles2',[['$'+num(mean(avg),0),'mean'],['$'+num(sdp(avg),0),'st.dev. in the simulation'],['$'+num(one?500:500/Math.sqrt(n),0),'theoretical st.dev.']]);
+ const bw=Math.max(1000/Math.min(n,50),1000/50),h=hist(avg,-bw/2,1000+bw/2,Math.round(1000/bw)+1),ymax=Math.max(...h.c)/R*1.1;
+ draw('l-h','bar',{datasets:[{label:'share',data:h.mid.map((m,i)=>({x:m,y:h.c[i]/R})),backgroundColor:C.ink(),barPercentage:.95,categoryPercentage:1},{type:'line',label:'',vlabel:'500',data:[{x:500,y:0},{x:500,y:ymax}],borderColor:C.red(),borderDash:[4,4],borderWidth:1.5,pointRadius:0}]},{plugins:{legend:{display:false}},scales:{x:{type:'linear',min:-20,max:1020,title:{display:true,text:'average payout per ticket ($)',color:C.mut()}},y:{min:0,max:ymax,title:{display:true,text:'share',color:C.mut()}}}})}
+bind(['l-W','l-g'],lottery);bind(['l-n'],tickets);$('l-m').addEventListener('change',tickets);
+
+/* ---------- 5 risk-neutral q ---------- */
+const pay=(ty,S,up,S0)=>({call:Math.max(S-100,0),put:Math.max(100-S,0),au:up?1:0,ad:up?0:1,fwd:S-S0,dig:S>100?10:0,stock:S,str:Math.abs(S-100),bond:100})[ty];
+const d$=x=>num(x,2)+' $';
+function rnq(){vals();ptlab();const S=+$('q-S').value,up=+$('q-u').value/100,dn=+$('q-d').value/100,r=+$('q-r').value/100,p=+$('q-p').value/100,ty=$('q-ty').value;
+ show('q-Sv',S);show('q-uv',$('q-u').value);show('q-dv',$('q-d').value);show('q-rv',$('q-r').value);show('q-pv',$('q-p').value);
+ const Su=S*(1+up),Sd=S*(1-dn),Vu=pay(ty,Su,true,S),Vd=pay(ty,Sd,false,S),R=1+r,D=Su>Sd?(Vu-Vd)/(Su-Sd):NaN,B=(Vd-D*Sd)/R,V=D*S+B,q=(R-(1-dn))/((1+up)-(1-dn)),ev=(p*Vu+(1-p)*Vd)/R,ok=q>0&&q<1;
+ tiles('q-tiles',[[pct(q),'risk-neutral q (up)'],[d$(V),'arbitrage price today'],[d$(ev),'real expected payoff, discounted'],[num(D,3),'Δ: shares needed'],[d$(B),'bond (negative = loan)']]);
+ $('q-tab').innerHTML=`<tr><th></th><th>today</th><th>in one year, UP (${d$(Su)})</th><th>in one year, DOWN (${d$(Sd)})</th></tr>
+ <tr><td>${num(D,3)} shares</td><td>${d$(-D*S)}</td><td>${d$(D*Su)}</td><td>${d$(D*Sd)}</td></tr>
+ <tr><td>bond (${B<0?'loan':'deposit'}) ${d$(Math.abs(B))}</td><td>${d$(-B)}</td><td>${d$(B*R)}</td><td>${d$(B*R)}</td></tr>
+ <tr><th>the package together</th><th>${d$(-V)}</th><th>${d$(D*Su+B*R)}</th><th>${d$(D*Sd+B*R)}</th></tr>
+ <tr><td>the payoff we copy</td><td>?</td><td>${d$(Vu)}</td><td>${d$(Vd)}</td></tr>`;
+ $('q-msg').innerHTML=ok?`The package pays exactly the payoff in both states, so its price is <b>${d$(V)}</b>, whatever anyone thinks about p. The same with q: (${pct(q)} · ${num(Vu,2)} + ${pct(1-q)} · ${num(Vd,2)}) / ${num(R,3)} = ${d$((q*Vu+(1-q)*Vd)/R)}.`
+  :`<span class="bad">q = ${pct(q)} is outside (0, 1): d &lt; 1 + r &lt; u fails.</span> ${R>=1+up?'The bond pays at least as much as the share in both states: short the share and put the money in the bond, a free profit.':'The share pays more than the bond in both states: borrow at r and buy the share, a free profit.'} The replication still works, but the "price" no longer stops arbitrage.`;
+ const ps=[...Array(101)].map((_,i)=>i);
+ draw('q-ch','line',{datasets:[line('arbitrage price (does not depend on p)',ps.map(x=>({x,y:V})),C.ink()),line('expected value computed with p, discounted',ps.map(x=>({x,y:(x/100*Vu+(1-x/100)*Vd)/R})),C.red()),
+  {type:'scatter',label:'',data:ok?[{x:q*100,y:V}]:[],backgroundColor:C.grn(),pointRadius:6},{type:'scatter',label:'',data:[{x:p*100,y:ev}],backgroundColor:C.red(),pointRadius:6}]},
+  {plugins:{legend:{labels:{color:C.txt(),boxWidth:14,filter:i=>!!i.text}},ptlab:{on:ok,items:[[q*100,V,'p = q',C.grn(),1]]}},scales:{x:{type:'linear',min:0,max:100,title:{display:true,text:'p: real probability of the up branch, %',color:C.mut()}},y:{title:{display:true,text:'$',color:C.mut()}}}});
+ rnq3()}
+function rnq3(){const pr=+$('q3-p').value/100,wr=+$('q3-r').value,wb=+$('q3-b').value,r=+$('q-r').value/100;show('q3-pv',$('q3-p').value);show('q3-rv',wr.toFixed(1));show('q3-bv',wb.toFixed(2));
+ const P=[pr,1-2*pr,pr],w=[wr,1,wb],raw=P.map((x,i)=>x*w[i]),sm=raw.reduce((a,b)=>a+b,0),A=raw.map(x=>x/sm/(1+r));
+ draw('q3-ch','bar',{labels:['recession','normal','boom'],datasets:[{label:'real p',data:P,backgroundColor:C.sl()},{label:'Arrow price = q',data:A,backgroundColor:C.ink()}]},{plugins:{vals:{on:true}},scales:{y:{min:0}}});
+ $('q3-txt').textContent=`Arrow price = real probability × importance, then scaled so the prices add up to 1/(1 + r) (r = ${num(r*100,1)}% here). Importance measures how much more a dollar is worth in the state where everyone is poorer. Risk-neutral q = Arrow price × (1 + r): ${A.map(x=>pct(x*(1+r))).join(' / ')}.`}
+bind(['q-S','q-u','q-d','q-r','q-p','q-ty'],rnq);bind(['q3-p','q3-r','q3-b'],rnq3);
+
+/* ---------- 6 forward ---------- */
+const sg$=x=>(x>0?'+':x<0?'−':'')+num(Math.abs(x),2)+' $';
+function fwd(){ptlab();const S=+$('f-S').value,r=+$('f-r').value/100,mu=+$('f-mu').value/100,D=+$('f-D').value,K=+$('f-K').value;
+ show('f-Sv',S);show('f-rv',$('f-r').value);show('f-muv',$('f-mu').value);show('f-Dv',D);show('f-Kv',K);
+ const F=S*(1+r)-D,g=K-F;
+ tiles('f-tiles',[[d$(F),'fair forward price F = S₀(1 + r) − D'],[d$(S*(1+mu)-D),'the analysts\' expected price (does not count)'],[d$(Math.abs(g)),'sure profit in one year if you trade at K']]);
+ const rows=g>1e-9?[[`loan ${d$(S)}, ${num(r*100,1)}%`,sg$(S),sg$(-S*(1+r))],['buy the share',sg$(-S),'I hold the share']].concat(D?[['dividend on the share','',sg$(D)]]:[]).concat([['sell forward at K','0',`deliver it, ${sg$(K)}`]])
+  :g<-1e-9?[['short-sell the share',sg$(S),'I owe the share'],[`deposit ${d$(S)}, ${num(r*100,1)}%`,sg$(-S),sg$(S*(1+r))]].concat(D?[['pay the dividend to the lender','',sg$(-D)]]:[]).concat([['buy forward at K','0',`receive the share and return it, ${sg$(-K)}`]])
+  :[['no position','0','0']];
+ $('f-tab').innerHTML='<tr><th>step</th><th>today</th><th>in one year</th></tr>'+rows.map(([a,b,c])=>`<tr><td>${a}</td><td>${b}</td><td>${c}</td></tr>`).join('')+`<tr><th>total</th><th>0</th><th class="${Math.abs(g)>1e-9?'good':''}">${sg$(Math.abs(g))}</th></tr>`;
+ $('f-msg').innerHTML=g>1e-9?`The quoted K is higher than the fair price: <b>sell forward</b>, and buy the share from a loan. Sure profit: ${d$(g)}.`:g<-1e-9?`The quoted K is lower than the fair price: <b>buy forward</b>, short-sell the share and deposit the money. Sure profit: ${d$(-g)}.`:'K equals the fair price: there is no free money.';
+ const ks=[50,250];
+ draw('f-ch','line',{datasets:[line('sell forward + share from a loan: K − F',ks.map(k=>({x:k,y:k-F})),C.ink()),line('buy forward + short: F − K',ks.map(k=>({x:k,y:F-k})),C.red()),
+  {label:'',data:ks.map(k=>({x:k,y:0})),borderColor:C.mut(),borderWidth:1,pointRadius:0},
+  {label:'',data:[{x:F,y:-160},{x:F,y:160}],borderColor:C.txt(),borderDash:[2,3],borderWidth:1.2,pointRadius:0},
+  {label:'',data:[{x:K,y:-160},{x:K,y:160}],borderColor:C.grn(),borderDash:[6,4],borderWidth:1.5,pointRadius:0}]},
+  {plugins:{legend:{labels:{color:C.txt(),boxWidth:14,filter:i=>!!i.text}},ptlab:{on:true,items:[[F,-110,'fair F',C.txt(),1],[K,-130,'quoted K',C.grn(),1]]}},scales:{x:{type:'linear',min:50,max:250,title:{display:true,text:'quoted forward price K ($)',color:C.mut()}},y:{min:-160,max:160,title:{display:true,text:'$',color:C.mut()}}}})}
+bind(['f-S','f-r','f-mu','f-D','f-K'],fwd);
+let FG=null,fsc=[0,0];
+$('fg-new').onclick=()=>{const S=50+Math.round(Math.random()*100),r=Math.round(Math.random()*20)/2/100,F=S*(1+r),k=Math.random()<.2?0:Math.round((Math.random()*2-1)*15*2)/2||3,K=+(F+k).toFixed(2);
+ FG={S,r,F,K,done:false};$('fg-q').innerHTML=`S<sub>0</sub> = ${d$(S)}, r = ${num(r*100,1)}%, quoted K = ${d$(K)}. What do you do?`;$('fg-res').textContent=''};
+const fgAns=a=>{if(!FG||FG.done){$('fg-res').textContent='Press "New quote" first.';return}const g=FG.K-FG.F,right=Math.abs(g)<.005?'none':g>0?'sell':'buy';
+ if(a!==right){$('fg-res').innerHTML='<span class="bad">Not this one.</span> Compare K with S₀(1 + r) and try again.';fsc[1]++;return}
+ FG.done=true;fsc[0]++;fsc[1]++;
+ $('fg-res').innerHTML=`<span class="good">Right.</span> Fair F = ${d$(FG.S)} × ${num(1+FG.r,3)} = ${d$(FG.F)}. ${right==='none'?'K equals F: no arbitrage.':right==='sell'?`K is ${d$(g)} too high: sell forward at ${d$(FG.K)}, borrow ${d$(FG.S)}, buy the share. In one year deliver it, receive ${d$(FG.K)}, repay ${d$(FG.F)}: profit ${d$(g)}.`:`K is ${d$(-g)} too low: buy forward at ${d$(FG.K)}, short the share, deposit ${d$(FG.S)}. In one year receive ${d$(FG.F)}, pay ${d$(FG.K)} for the share and return it: profit ${d$(-g)}.`} Score: ${fsc[0]} / ${fsc[1]} (${pct(fsc[0]/fsc[1],0)}).`};
+$('fg-buy').onclick=()=>fgAns('buy');$('fg-sell').onclick=()=>fgAns('sell');$('fg-none').onclick=()=>fgAns('none');
+
+/* ---------- 7 random walk & casino ---------- */
+const succ=(a,N,p)=>{if(a<=0)return 0;if(a>=N)return 1;if(Math.abs(p-.5)<1e-9)return a/N;const r=(1-p)/p;return(1-r**a)/(1-r**N)};
+const cpar=()=>{const A=+$('c-A').value,B=+$('c-B').value,p=+$('c-p').value/100;show('c-Av',A);show('c-Bv',B);show('c-pv',$('c-p').value);return{A,B,p,n:clamp($('c-n').value,10,5000,500)}};
+function cgame(A,B,p,n,keep){let x=0,t=0;const path=keep?[{x:0,y:0}]:null;while(t<n&&x<A&&x>-B){x+=Math.random()<p?1:-1;t++;if(path)path.push({x:t,y:x})}return{x,t,res:x>=A?1:x<=-B?-1:0,path}}
+function cstats(G,label){const{A,B,p,n}=cpar(),games=[];for(let i=0;i<G;i++)games.push(cgame(A,B,p,n,false));return ctiles(games,label)}
+function ctiles(games,label){const{A,B,p,n}=cpar(),G=games.length,fair=Math.abs(p-.5)<1e-9,q=1-p,th=succ(B,A+B,p),fin=games.filter(g=>g.res),dur=fair?A*B:B/(q-p)-(A+B)/(q-p)*th;
+ tiles('c-tiles',[[pct(games.filter(g=>g.res>0).length/G),`we won (${num(G,0)} games)`],[pct(th),fair?'theory: B/(A+B)':'theory: (1 − ρ^B)/(1 − ρ^(A+B)), ρ = q/p'],[num(mean(games.map(g=>g.x)),2)+' $','average final wealth'],[fin.length?num(mean(fin.map(g=>g.t)),0):'n/a','average length (finished games)'],[num(dur,0),fair?'theory for a fair coin: A·B':'theory: expected length'],[pct((G-fin.length)/G),`did not finish within ${n} steps`]])}
+function casino(){const{A,B,p,n}=cpar(),G=clamp($('c-g').value,1,300,100),games=[];for(let i=0;i<G;i++)games.push(cgame(A,B,p,n,true));ctiles(games,'');
+ const col=g=>g.res>0?alpha(C.grn(),.6):g.res<0?alpha(C.red(),.6):alpha(C.mut(),.5);
+ draw('c-ch','line',{datasets:games.map(g=>({label:'',data:g.path,borderColor:col(g),borderWidth:1,pointRadius:0})).concat([{label:'',data:[{x:0,y:A},{x:n,y:A}],borderColor:C.grn(),borderDash:[6,4],borderWidth:1.5,pointRadius:0},{label:'',data:[{x:0,y:-B},{x:n,y:-B}],borderColor:C.red(),borderDash:[6,4],borderWidth:1.5,pointRadius:0},{label:'',data:[{x:0,y:0},{x:n,y:0}],borderColor:C.mut(),borderWidth:1,pointRadius:0}])},
+  {plugins:{legend:{display:false},ptlab:{on:true,items:[[0,A,'+A',C.grn(),1],[0,-B,'−B',C.red(),1]]}},scales:{x:{type:'linear',min:0,max:n,title:{display:true,text:'step',color:C.mut()}},y:{min:-B-1,max:A+1,title:{display:true,text:'wealth ($)',color:C.mut()}}}})}
+const TR={x:['X',(x,t)=>x,1],x2:['X²',(x,t)=>x*x,0],x2t:['X² − t',(x,t)=>x*x-t,1],x3:['X³',(x,t)=>x**3,1],x3t:['X³ − 3·t·X',(x,t)=>x**3-3*t*x,1],abs:['|X|',(x,t)=>Math.abs(x),0],exp:['e^X / (cosh 1)^t',(x,t)=>Math.exp(x-t*Math.log(Math.cosh(1))),1]};
+function ctrans(){const k=$('c-tr').value,[name,f,mart]=TR[k],N=2000,T=200,sum=new Float64Array(T+1),paths=[];
+ for(let j=0;j<N;j++){let x=0;const keep=j<30?[{x:0,y:f(0,0)}]:null;sum[0]+=f(0,0);for(let t=1;t<=T;t++){x+=Math.random()<.5?1:-1;const v=f(x,t);sum[t]+=v;if(keep)keep.push({x:t,y:v})}if(keep)paths.push(keep)}
+ const avg=[...sum].map((v,t)=>({x:t,y:v/N}));
+ tiles('c-trtiles',[[num(avg[0].y),'average at the start'],[num(avg[T].y),'average at the end'],[mart?`${name} martingale`:`${name}: not a martingale`,k==='exp'?'a martingale, but almost every path goes to 0: rare huge paths hold the mean at 1, so a finite sample usually drifts down':mart?'the average stays flat':'the average drifts away']]);
+ draw('c-trch','line',{datasets:paths.map(p=>({label:'',data:p,borderColor:alpha(C.ink(),.35),borderWidth:1,pointRadius:0})).concat([{label:'average of the 2,000 paths',order:-1,data:avg,borderColor:C.grn(),borderWidth:3,pointRadius:0}])},{plugins:{legend:{labels:{color:C.txt(),boxWidth:14,filter:i=>!!i.text}}},scales:{x:{type:'linear',min:0,max:T,title:{display:true,text:'step',color:C.mut()}}}})}
+bind(['c-A','c-B','c-p'],cpar);$('c-go').onclick=casino;$('c-stat').onclick=()=>cstats(10000);$('c-trgo').onclick=ctrans;$('c-tr').addEventListener('change',ctrans);
+
+/* ---------- 8 martingale lab ---------- */
+const sci=x=>!isFinite(x)?'n/a':x===0?'0':Math.abs(x)<.01||Math.abs(x)>=1e5?x.toExponential(2):num(x,Math.abs(x)<1?3:2);
+const mgL=()=>{show('mg-uv',(+$('mg-u').value).toFixed(2));show('mg-dv',(+$('mg-d').value).toFixed(2));show('mg-pv',(+$('mg-p').value).toFixed(1));show('mg-Tv',$('mg-T').value)};
+function mgSim(){mgL();vlab();const u=+$('mg-u').value,d=+$('mg-d').value,p=+$('mg-p').value/100,T=+$('mg-T').value,N=1000,lu=Math.log10(u),ld=Math.log10(d);
+ const EY=p*u+(1-p)*d,ElnY=p*Math.log(u)+(1-p)*Math.log(d),L=[],K=[],sum=new Float64Array(T+1),cols=[];
+ for(let j=0;j<N;j++){let l=0,k=0;const row=new Float64Array(T+1);for(let t=1;t<=T;t++){if(Math.random()<p){l+=lu;k++}else l+=ld;row[t]=l;sum[t]+=10**l}sum[0]+=1;L.push(row);K.push(k)}
+ const fin=L.map(r=>10**r[T]),mean_=[...sum].map(v=>v/N),med=[...Array(T+1)].map((_,t)=>median(L.map(r=>r[t])));
+ tiles('mg-tiles',[[num(EY,3),'E[Y] (1 = martingale)'],[num(ElnY,3),'E[ln Y] (the direction of the typical path)'],[sci(mean(fin)),'average final wealth'],[sci(10**med[T]),'median final wealth']]);
+ tiles('mg-tiles2',[[pct(fin.filter(x=>x>1).length/N,1),'share of paths above 1'],[sci(Math.exp(T*ElnY)),'the typical path: e^(T·E[ln Y])'],[sci(EY**T),'E[X_T] = E[Y]^T']]);
+ const ds=L.slice(0,300).map(r=>({label:'',data:[...r].map((y,t)=>({x:t,y})),borderColor:alpha(C.ink(),.18),borderWidth:1,pointRadius:0,order:3}));
+ ds.push({label:'mean',order:-1,data:mean_.map((v,t)=>({x:t,y:v>0?Math.log10(v):null})),borderColor:C.grn(),borderWidth:3,pointRadius:0},{label:'median',order:0,data:med.map((y,t)=>({x:t,y})),borderColor:C.red(),borderWidth:3,pointRadius:0},{label:'',order:1,data:[{x:0,y:0},{x:T,y:0}],borderColor:C.mut(),borderDash:[4,4],borderWidth:1,pointRadius:0});
+ draw('mg-ch','line',{datasets:ds},{plugins:{legend:{labels:{color:C.txt(),boxWidth:14,filter:i=>!!i.text}}},scales:{x:{type:'linear',min:0,max:T,title:{display:true,text:'step',color:C.mut()}},y:{ticks:{color:C.mut(),callback:v=>Number.isInteger(v)?'10^'+v:''}}}});
+ const cnt=new Array(T+1).fill(0);K.forEach(k=>cnt[k]++);const xs=cnt.map((_,k)=>k*lu+(T-k)*ld),pts=xs.map((x,k)=>({x,y:cnt[k]/N})).filter(q=>q.y>0),ymax=Math.max(...pts.map(q=>q.y))*1.15;
+ const mx=Math.log10(mean(fin)),md=med[T],lo=Math.min(...pts.map(q=>q.x),0)-.5,hi=Math.max(...pts.map(q=>q.x),0)+.5,vl=(v,t,c,dash)=>({type:'line',label:'',vlabel:t,data:[{x:v,y:0},{x:v,y:ymax}],borderColor:c,borderDash:dash,borderWidth:1.5,pointRadius:0});
+ draw('mg-h','bar',{datasets:[{label:'share',data:pts,backgroundColor:C.ink(),barThickness:Math.max(3,Math.min(14,400/(hi-lo)*Math.abs(lu-ld)*.5))},vl(md,'median',C.red(),[4,4]),vl(mx,'mean',C.grn(),[6,4]),vl(0,'starting value',C.mut(),[3,3])]},{plugins:{legend:{display:false}},scales:{x:{type:'linear',min:lo,max:hi,title:{display:true,text:'log₁₀(final wealth); 0 = the starting value',color:C.mut()}},y:{min:0,max:ymax,title:{display:true,text:'share',color:C.mut()}}}})}
+bind(['mg-u','mg-d','mg-p','mg-T'],mgSim);$('mg-go').onclick=mgSim;
+$('mg-fair').onclick=()=>{const u=+$('mg-u').value,d=+$('mg-d').value;if(u<=1||d>=1)return;$('mg-p').value=((1-d)/(u-d)*100).toFixed(1);mgSim()};
+function mlab(){const s=$('m-s').value,p=+$('m-p').value/100,W0=+$('m-w').value,L=+$('m-L').value,n=+$('m-n').value,Q=+$('m-q').value,P=2000;
+ show('m-pv',num(p*100,1));show('m-wv',W0);show('m-Lv',L);show('m-nv',n);show('m-qv',Q||'never');
+ const sum=new Float64Array(n+1),sq=new Float64Array(n+1),fin=[],paths=[];let bust=0;
+ for(let j=0;j<P;j++){let w=W0,b=1,streak=0,stop=false;const path=j<40?[w]:null;sum[0]+=w;sq[0]+=w*w;
+  for(let t=1;t<=n;t++){if(!stop&&w>0){const bet=Math.min(b,L,w),won=Math.random()<p;w+=won?bet:-bet;
+    if(s==='dbl')b=won?1:b*2;else if(s==='dal')b=won?Math.max(1,b-1):b+1;else if(s==='par'){if(won){streak++;b=streak>=3?(streak=0,1):b*2}else{streak=0;b=1}}
+    if(Q&&w-W0>=Q)stop=true}
+   sum[t]+=w;sq[t]+=w*w;if(path)path.push(w)}
+  if(w<=0)bust++;fin.push(w);if(path)paths.push(path)}
+ const avg=[...sum].map(x=>x/P),se=[...sq].map((x,i)=>Math.sqrt(Math.max(x/P-avg[i]**2,0)/P)),lab=[...Array(n+1)].map((_,i)=>i),cols=[C.ink(),C.sl(),C.grn()];
+ tiles('m-tiles',[[num(mean(fin),1),'average final wealth'],[num(median(fin),1),'median final wealth'],[pct(fin.filter(x=>x>W0).length/P),'players ahead'],[pct(bust/P),'players bust'],[num(Math.max(...fin),0),'best result'],[num(W0,0),p===.5?'expected final wealth (fair game)':'a fair game would keep the mean here']]);
+ draw('m-ch','line',{labels:lab,datasets:paths.map((pp,i)=>line('',pp,alpha(cols[i%3],.5),{borderWidth:1})).concat([line('start',lab.map(()=>W0),C.red(),{borderDash:[6,4]})])},{plugins:{legend:{display:false}},scales:{x:xt('round'),y:{min:0}}});
+ draw('m-avg','line',{labels:lab,datasets:[line('average wealth',avg,C.ink()),line('+2 SE',avg.map((a,i)=>a+2*se[i]),C.mut(),{borderDash:[4,4],borderWidth:1}),line('−2 SE',avg.map((a,i)=>a-2*se[i]),C.mut(),{borderDash:[4,4],borderWidth:1}),line('start',lab.map(()=>W0),C.red(),{borderDash:[6,4],borderWidth:1.5})]},{plugins:{legend:{display:false}},scales:{x:xt('round')}});
+ const lo=Math.min(...fin),hi=Math.max(...fin)+1;histBar('m-h',fin,C.grn(),'final wealth',{lo,hi,n:40})}
+$('m-go').onclick=mlab;bind(['m-p','m-w','m-L','m-n','m-q'],mlab);$('m-s').addEventListener('change',mlab);
+
+/* ---------- 9 exam ---------- */
+const gen=(f,T=40)=>{const st={},x=[];for(let t=0;t<=T;t++)x.push(f(t,st,x));return x};
+const coin=(p=.5)=>Math.random()<p?1:-1;
+const PR=[
+ ['Simple random walk','Every step is +1 or −1 with equal probability.',1,1,'The expected step is 0, so it is a martingale; the next value depends only on the current one, so it is Markov.',()=>gen((t,s,x)=>t?x[t-1]+coin():0)],
+ ['Random walk with drift (p = 0.55)','Up with probability 0.55, down with 0.45.',0,1,'The expected step is +0.1: a submartingale, not a martingale (X − 0.1t would be one). Still Markov.',()=>gen((t,s,x)=>t?x[t-1]+coin(.55):0)],
+ ['Roulette: the player\'s wealth','Starts at $100 and bets $1 on red every round (win probability 18/37).',0,1,'The expected step is −1/37: a supermartingale, not a martingale. The next value depends only on today\'s wealth: Markov.',()=>gen((t,s,x)=>t?x[t-1]+coin(18/37):100)],
+ ['The square of the walk, X²','X is a simple random walk; we watch X².',0,1,'E[X²ₜ₊₁ | past] = X²ₜ + 1: it drifts up, not a martingale. X² determines |X|, which is all the next step needs: Markov.',()=>{const w=gen((t,s,x)=>t?x[t-1]+coin():0);return w.map(v=>v*v)}],
+ ['X² − t','The square of the walk minus time.',1,1,'Subtracting t removes exactly the +1 drift per step: a martingale. Given t, the value tells |X|: Markov (time-dependent).',()=>{const w=gen((t,s,x)=>t?x[t-1]+coin():0);return w.map((v,t)=>v*v-t)}],
+ ['The running peak, Mₜ = max(X₀…Xₜ)','The highest point of a simple random walk so far.',0,0,'It never falls and sometimes rises: not a martingale. Whether it rises next depends on how far X is below the peak, which the peak alone does not tell: not Markov.',()=>{let m=0;return gen((t,s,x)=>t?x[t-1]+coin():0).map(v=>m=Math.max(m,v))}],
+ ['5-step moving average','The average of the last 5 values of a simple random walk.',0,0,'Its next change is (Xₜ₊₁ − Xₜ₋₄)/5, whose expected value (Xₜ − Xₜ₋₄)/5 depends on the past: neither a martingale nor Markov.',()=>{const w=gen((t,s,x)=>t?x[t-1]+coin():0,44);return w.slice(4).map((_,i)=>(w[i]+w[i+1]+w[i+2]+w[i+3]+w[i+4])/5)}],
+ ['Mean-reverting process, Xₜ₊₁ = 0.8·Xₜ + ε','An AR(1) process with standard normal shocks, starting at 5.',0,1,'E[Xₜ₊₁ | Xₜ] = 0.8Xₜ: it is pulled back towards 0, not a martingale. Only today\'s value matters: Markov.',()=>gen((t,s,x)=>t?.8*x[t-1]+randn():5)],
+ ['Clustering volatility','The cumulative sum of zero-mean returns whose volatility follows GARCH(1,1).',1,0,'Every step has mean 0: a martingale. The size of the next step depends on the hidden volatility, which the price alone does not reveal: not Markov.',()=>gen((t,s,x)=>{if(!t){s.v=1;s.r=0;return 0}s.v=.1+.2*s.r*s.r+.75*s.v;s.r=Math.sqrt(s.v)*randn();return x[t-1]+s.r})],
+ ['Multiplicative wealth, ×2 (⅓) or ×½ (⅔)','Wealth starts at 1 and is doubled with probability ⅓ or halved with probability ⅔.',1,1,'E[Y] = ⅓·2 + ⅔·½ = 1: a martingale, even though the typical path goes to 0. Markov.',()=>gen((t,s,x)=>t?x[t-1]*(Math.random()<1/3?2:.5):1)],
+ ['Doubling strategy wealth','Fair coin; the bet doubles after each loss and resets to 1 after a win.',1,0,'Any strategy on a fair game keeps wealth a martingale. The size of the next bet depends on the run of losses, which wealth alone does not show: not Markov.',()=>gen((t,s,x)=>{if(!t){s.b=1;return 0}const w=Math.random()<.5,v=x[t-1]+(w?s.b:-s.b);s.b=w?1:s.b*2;return v})],
+ ['t or −t','A single coin flip at the start: the path is Xₜ = t, or Xₜ = −t for every t.',0,1,'Its average is 0 at every time, yet it is not a martingale: if Xₜ = t, then Xₜ₊₁ = t + 1 for sure. The constant average passes the test above, which shows why that test is not sufficient. The current value tells the sign: Markov.',()=>{const c=coin();return gen(t=>c*t)}],
+ ['Pólya urn: the share of red balls','Start with 1 red and 1 blue ball; draw one, put it back with one more of the same colour.',1,1,'The expected share after the next draw equals today\'s share: a martingale. The share and the time give the urn\'s contents: Markov.',()=>{let r=1,b=1;return gen(t=>{if(t){Math.random()<r/(r+b)?r++:b++}return r/(r+b)})}],
+ ['Random walk that stops at +8','A simple random walk that freezes once it reaches +8.',1,1,'A martingale stopped at a stopping time is still a martingale. The next value depends only on the current one (frozen at 8): Markov.',()=>gen((t,s,x)=>!t?0:x[t-1]>=8?8:x[t-1]+coin())]
+];
+let XI=0;const XG={},XS={};
+$('x-pick').innerHTML=PR.map((p,i)=>`<button data-i="${i}">${p[0]}</button>`).join('');
+const xScore=()=>{const d=Object.values(XS).filter(v=>v.done),ok=d.reduce((a,v)=>a+v.pts,0);$('x-score').textContent=d.length?`Guessed so far: ${d.length} of ${PR.length} processes, ${ok} of ${2*d.length} answers right.`:'Pick a process, then answer both questions.'};
+function xFb(showOnly){const p=PR[XI],g=XG[XI]||{},fb=$('x-fb');
+ document.querySelectorAll('.yn button').forEach(b=>b.classList.toggle('on',g[b.dataset.k]===+b.dataset.v));
+ const both=g.m!==undefined&&g.k!==undefined;if(!both&&!showOnly){fb.hidden=true;return}
+ const om=g.m===p[2],ok=g.k===p[3];if(both&&!XS[XI]){XS[XI]={done:true,pts:om+ok};document.querySelector(`#x-pick [data-i="${XI}"]`).classList.add('ok');xScore()}
+ fb.hidden=false;fb.innerHTML=(both?`<span class="${om?'good':'bad'}">Martingale: ${p[2]?'yes':'no'}</span> · <span class="${ok?'good':'bad'}">Markov: ${p[3]?'yes':'no'}</span>. `:`Martingale: <b>${p[2]?'yes':'no'}</b> · Markov: <b>${p[3]?'yes':'no'}</b>. `)+p[4]}
+function xSel(i){XI=i;const p=PR[i];document.querySelectorAll('#x-pick button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===i));$('x-name').textContent=p[0];$('x-desc').textContent=p[1];$('x-fb').hidden=true;xFb(false);xSim()}
+let XP=null;
+function xSim(){const f=PR[XI][5],N=3000,P=[];for(let j=0;j<N;j++)P.push(f());XP=P;XM=null;const T=P[0].length-1,cols=[C.ink(),C.sl(),C.grn()];
+ draw('x-ch','line',{datasets:P.slice(0,40).map((p,i)=>({label:'',data:p.map((y,t)=>({x:t,y})),borderColor:alpha(C.ink(),.35),borderWidth:1,pointRadius:0}))},{plugins:{legend:{display:false}},scales:{x:{type:'linear',min:0,max:T,title:{display:true,text:'step',color:C.mut()}}}});
+ const av=[],lo=[],hi=[];for(let t=0;t<=T;t++){let s1=0,s2=0;for(const p of P){s1+=p[t];s2+=p[t]*p[t]}const m=s1/N,se=Math.sqrt(Math.max(s2/N-m*m,0)/N);av.push({x:t,y:m});lo.push({x:t,y:m-2*se});hi.push({x:t,y:m+2*se})}
+ const x0=av[0].y;
+ draw('x-avg','line',{datasets:[{label:'average of 3,000 paths',order:-1,data:av,borderColor:C.grn(),borderWidth:3,pointRadius:0},{label:'±2 standard errors',data:hi,borderColor:C.grn(),borderDash:[3,3],borderWidth:1,pointRadius:0},{label:'',data:lo,borderColor:C.grn(),borderDash:[3,3],borderWidth:1,pointRadius:0},{label:'',data:[{x:0,y:x0},{x:T,y:x0}],borderColor:C.mut(),borderDash:[2,3],borderWidth:1.5,pointRadius:0}]},{plugins:{legend:{labels:{color:C.txt(),boxWidth:14,filter:i=>!!i.text}},ptlab:{on:true,items:[[0,x0,'starting value',C.mut(),1]]}},scales:{x:{type:'linear',min:0,max:T,title:{display:true,text:'step',color:C.mut()}}}});
+ xMarkov()}
+let XM=null;
+function xMarkov(){if(!XM||XM.i!==XI){const f=PR[XI][5];XM={i:XI,P:XP.concat([...Array(17000)].map(()=>f()))}}const P=XM.P,t0=20,h=6,split=$('x-split').value,vals=P.map(p=>p[t0]),md=median(vals);
+ const cnt=new Map();vals.forEach(v=>{const k=+v.toFixed(9);cnt.set(k,(cnt.get(k)||0)+1)});let best=null;cnt.forEach((c,k)=>{if(c>=1000&&(best===null||Math.abs(k-md)<Math.abs(best-md)))best=k});
+ let band=best!==null?P.filter(p=>+p[t0].toFixed(9)===best):[...P].sort((a,b)=>Math.abs(a[t0]-md)-Math.abs(b[t0]-md)).slice(0,2000);
+ const lo=Math.min(...band.map(p=>p[t0])),hi=Math.max(...band.map(p=>p[t0]));
+ const key=p=>split==='dir'?p[t0]-p[t0-5]:split==='last'?Math.abs(p[t0]-p[t0-1]):[1,2,3,4,5].reduce((a,k)=>a+Math.abs(p[t0-k+1]-p[t0-k]),0),km=median(band.map(key));
+ let A=band.filter(p=>key(p)<km),B=band.filter(p=>key(p)>=km);if(!A.length||!B.length){A=band.filter(p=>key(p)<=km);B=band.filter(p=>key(p)>km)}
+ const lab=split==='dir'?['came from above (fell over the last 5 steps)','came from below (rose or stayed flat over the last 5 steps)']:split==='last'?['small last jump','big last jump']:['calm past (small moves in the last 5 steps)','wild past (large moves in the last 5 steps)'];
+ const fa=A.map(p=>p[t0+h]-p[t0]),fb=B.map(p=>p[t0+h]-p[t0]);
+ if(!fa.length||!fb.length){$('x-mkt').textContent=`All ${band.length} paths in today's band have the same past by this measure, so it cannot be split. Try the other split.`;if(charts['x-mk'])charts['x-mk'].destroy();delete charts['x-mk'];return}
+ const all=fa.concat(fb),mn=Math.min(...all),mx=Math.max(...all),nb=Math.min(25,Math.max(5,new Set(all.map(v=>+v.toFixed(6))).size)),H1=hist(fa,mn-1e-9,mx+1e-9,nb),H2=hist(fb,mn-1e-9,mx+1e-9,nb);
+ draw('x-mk','bar',{labels:H1.mid.map(v=>num(v,Math.abs(mx-mn)<5?2:1)),datasets:[{label:lab[0],data:H1.c.map(c=>c/fa.length),backgroundColor:C.ink()},{label:lab[1],data:H2.c.map(c=>c/fb.length),backgroundColor:C.red()}]},{scales:{x:xt(`change over ${h} steps (today: paths with values ${num(lo,2)} … ${num(hi,2)})`),y:{min:0,title:{display:true,text:'share',color:C.mut()}}}});
+ const ma=mean(fa),mb=mean(fb),sa=sdp(fa),sb=sdp(fb),se=Math.sqrt(sa*sa/fa.length+sb*sb/fb.length),d=ma-mb,sdr=Math.sqrt(1/(2*fa.length)+1/(2*fb.length)),ks=(()=>{const x=[...fa].sort((a,b)=>a-b),y=[...fb].sort((a,b)=>a-b),pts=[...new Set(x.concat(y))];let i=0,j=0,D=0;for(const v of pts){while(i<x.length&&x[i]<=v)i++;while(j<y.length&&y[j]<=v)j++;D=Math.max(D,Math.abs(i/x.length-j/y.length))}return D})(),crit=1.95*Math.sqrt((fa.length+fb.length)/(fa.length*fb.length)),bf=(()=>{const za=fa.map(v=>Math.abs(v-median(fa))),zb=fb.map(v=>Math.abs(v-median(fb))),s2=Math.sqrt(sdp(za)**2/za.length+sdp(zb)**2/zb.length);return s2>0?Math.abs(mean(za)-mean(zb))/s2:0})(),diffM=se>0&&Math.abs(d)>3.5*se,diffS=!diffM&&(bf>3.5||ks>crit),degen=false;
+ $('x-mkt').innerHTML=`Out of 20,000 paths, ${band.length} are in the same narrow band today (${fa.length} and ${fb.length}). Average change over the next ${h} steps: <b>${num(ma,2)}</b> vs <b>${num(mb,2)}</b> (difference ${num(d,2)}, standard error ${num(se,2)}); st.dev.: ${num(sa,2)} vs ${num(sb,2)}. Largest gap between the two distributions (Kolmogorov–Smirnov): ${num(ks,2)}, 0.1% critical value ${num(crit,2)}. `+(diffM||diffS||degen?`<span class="bad">The past matters: the two futures differ by more than random fluctuation${diffS&&!diffM?' (in their shape or spread)':''}.</span>`:'<span class="good">The two futures look the same within random fluctuation.</span>')}
+$('x-pick').addEventListener('click',e=>{const b=e.target.closest('button');if(b)xSel(+b.dataset.i)});
+document.querySelectorAll('.yn button').forEach(b=>b.onclick=()=>{if(XS[XI])return;(XG[XI]=XG[XI]||{})[b.dataset.k]=+b.dataset.v;xFb(false)});
+$('x-sol').onclick=()=>xFb(true);$('x-split').addEventListener('change',xMarkov);
+
+/* ---------- 10 stopping time ---------- */
+const STR={hit:[1,'I stop the moment X first reaches 6 or more. For this I only need to look at today\'s value.'],
+ peak:[0,'I stop at the first point that is higher than the step before and the step after. Whether today is a peak depends on tomorrow.'],
+ after:[1,'I stop one step after the first local peak. By then I have seen the step down, so I know.'],
+ t30:[1,'I stop at step 30, whatever the path does. A fixed time is always a stopping time.'],
+ last0:[0,'I stop at the last visit to 0 within the 60 steps. Whether a visit is the last one depends on the rest of the path.'],
+ max:[0,'I stop at the highest point of the 60-step path. Whether today is the highest depends on the future.'],
+ dd:[1,'I stop when X is 4 below the highest value seen so far (a trailing stop). Peak so far and today\'s value are both known.'],
+ last3:[0,'I stop at the last moment X ≥ 3 within the 60 steps. Whether X will be ≥ 3 again depends on the future.']};
+const SN=60;let SP=null,St=0;
+function stTau(r,x){const N=x.length-1;
+ if(r==='hit'){for(let t=0;t<=N;t++)if(x[t]>=6)return t;return null}
+ if(r==='peak'||r==='after'){for(let t=1;t<N;t++)if(x[t]>x[t-1]&&x[t+1]<x[t])return r==='peak'?t:t+1;return null}
+ if(r==='t30')return 30;
+ if(r==='last0'){let k=null;for(let t=0;t<=N;t++)if(x[t]===0)k=t;return k}
+ if(r==='max'){let k=0;for(let t=0;t<=N;t++)if(x[t]>x[k])k=t;return k}
+ if(r==='dd'){let m=x[0];for(let t=0;t<=N;t++){m=Math.max(m,x[t]);if(m-x[t]>=4)return t}return null}
+ if(r==='last3'){let k=null;for(let t=0;t<=N;t++)if(x[t]>=3)k=t;return k}}
+function stNew(){SP=[0];for(let i=0;i<SN;i++)SP.push(SP[i]+(Math.random()<.5?1:-1));St=0;stDraw()}
+function stDraw(){if(!SP)return;const r=$('st-r').value,[isST,desc]=STR[r];$('st-desc').textContent=desc;
+ const tau=stTau(r,SP),seen=SP.slice(0,St+1).map((y,t)=>({x:t,y})),fut=SP.slice(St).map((y,i)=>({x:St+i,y}));
+ let msg,mark=null;
+ if(isST){if(tau!==null&&tau<=St){msg=`<span class="good">The rule fired at step ${tau}: stop!</span> We knew it at that very moment, from the path we had seen up to step ${tau}.`;mark=tau}
+  else msg=St<SN?`We are at step ${St}. The rule has not fired yet, and we know this for sure from the path we have seen.`:'We reached the end and the rule never fired on this path.'}
+ else{const know=r==='peak'?(tau===null?null:tau+1):SN;
+  if(St<SN&&(know===null||St<know))msg=`We are at step ${St}. <span class="bad">Should we stop now? We cannot tell from what we have seen:</span> it depends on what comes next.`;
+  else if(tau===null)msg='On this path the rule never applies.';
+  else{mark=tau;msg=`Now we see it: the rule meant step ${tau}. <span class="bad">But at step ${tau} we could not have known</span>: we only found out at step ${know}${know===SN?' (the end of the path)':''}. Not a stopping time.`}}
+ $('st-msg').innerHTML=msg;
+ const ys=SP,ymin=Math.min(...ys,-2)-1,ymax=Math.max(...ys,6)+1,ds=[{label:'what we have already seen',data:seen,borderColor:C.ink(),borderWidth:2.5,pointRadius:0,order:-1},{label:'what is still to come (we do not see it)',data:fut,borderColor:C.mut(),borderDash:[2,3],borderWidth:1.5,pointRadius:0},{label:'',data:[{x:St,y:ymin},{x:St,y:ymax}],borderColor:C.red(),borderDash:[3,3],borderWidth:1.5,pointRadius:0}];
+ if(r==='hit')ds.push({label:'',data:[{x:0,y:6},{x:SN,y:6}],borderColor:C.grn(),borderDash:[6,4],borderWidth:1.2,pointRadius:0});
+ if(r==='last3')ds.push({label:'',data:[{x:0,y:3},{x:SN,y:3}],borderColor:C.grn(),borderDash:[6,4],borderWidth:1.2,pointRadius:0});
+ if(mark!==null)ds.push({type:'scatter',label:'',data:[{x:mark,y:SP[mark]}],backgroundColor:C.grn(),pointRadius:7,order:-2});
+ draw('st-ch','line',{datasets:ds},{plugins:{legend:{labels:{color:C.txt(),boxWidth:14,filter:i=>!!i.text}},ptlab:{on:true,items:[[St,ymin+.3,`today: t = ${St}`,C.red(),1]]}},scales:{x:{type:'linear',min:0,max:SN,title:{display:true,text:'step',color:C.mut()}},y:{min:ymin,max:ymax}}})}
+$('st-new').onclick=stNew;$('st-1').onclick=()=>{St=Math.min(SN,St+1);stDraw()};$('st-5').onclick=()=>{St=Math.min(SN,St+5);stDraw()};$('st-end').onclick=()=>{St=SN;stDraw()};$('st-r').addEventListener('change',()=>{St=0;stDraw()});
+
+const OS={ab:'τ is a stopping time and X stays between −10 and +20 until then: the theorem applies, E[X_τ] = 0. P(reach +20) = B/(A + B) = 1/3, E[τ] = A·B = 200.',
+ t100:'A fixed, bounded time: E[X_τ] = 0 exactly.',
+ cap:'Bounded by 200 steps, so the theorem applies: E[X_τ] = 0. Most games end at +20; the rest are stuck at some negative value at step 200, and they balance the winners.',
+ inf:'Without the cap, every path reaches +20 eventually, so X_τ = 20 always: the theorem fails because E[τ] = ∞ and X is unbounded below before τ. With the 20,000 cap τ is bounded again, so the true mean is 0, but the losers sit far below and are rare: a 5,000-game sample is very noisy.',
+ dbl:'Bets 1, 2, 4, …, 32, then whatever is left. One win anywhere in the first six rounds gives +1 (probability 63/64); otherwise a big loss. The wins are small and frequent, the losses rare and large: E[X_τ] = 0.'};
+function osRun(){const r=$('os-r').value,G=5000,X=[],T=[];
+ for(let g=0;g<G;g++){let x=0,t=0;
+  if(r==='ab'){while(x<20&&x>-10){x+=Math.random()<.5?1:-1;t++}}
+  else if(r==='t100'){for(;t<100;t++)x+=Math.random()<.5?1:-1}
+  else if(r==='cap'){while(x<20&&t<200){x+=Math.random()<.5?1:-1;t++}}
+  else if(r==='inf'){while(x<20&&t<20000){x+=Math.random()<.5?1:-1;t++}}
+  else{let W=100,b=1;while(true){const bet=Math.min(b,W);t++;if(Math.random()<.5){W+=bet;break}W-=bet;if(W<=0)break;b*=2}x=W-100}
+  X.push(x);T.push(t)}
+ const m=mean(X),se=sdp(X)/Math.sqrt(G),ok=Math.abs(m)<=2*se;
+ tiles('os-tiles',[[`${num(m,2)} ± ${num(2*se,2)}`,'average X_τ ± 2 SE (X₀ = 0)'],[pct(X.filter(v=>v>0).length/G,1),'games that end ahead'],[num(mean(T),0),'average τ (steps)'],[ok?'consistent with 0':'differs from 0',ok?'E[X_τ] = X₀ holds (within noise)':'beyond random noise']]);
+ $('os-txt').textContent=OS[r];
+ const lo=Math.min(...X),hi=Math.max(...X),srt=[...X].sort((a,b)=>a-b),qlo=r==='inf'?srt[Math.floor(G*.005)]:lo;
+ histBar('os-h',X,C.ink(),'X_τ',{lo:qlo-.5,hi:hi+.5,n:Math.min(40,Math.max(5,hi-qlo+1))})}
+$('os-go').onclick=osRun;$('os-r').addEventListener('change',osRun);
+
+const QZ=[['The first moment my wealth reaches +$100',1,'Known at the moment it happens.'],['The first local maximum',0,'You only know it was a maximum after the next step goes down.'],['One step after the first local maximum',1,'By then the down-step has happened: you know.'],['Step 100',1,'A fixed time is always a stopping time.'],['The last time my wealth is 0',0,'Whether it is the last time depends on the whole future.'],['I sell at the day\'s highest price',0,'The day\'s high is only known at the close.'],['I sell if the price has fallen 10% from its peak so far',1,'Peak so far and today\'s price are both known today: a trailing stop.'],['I stop after the 3rd loss of a losing streak',1,'You see each loss as it happens.'],['I stop on the day before Tuesday if the price will fall on Tuesday',0,'Needs tomorrow\'s price: it looks into the future.'],['I stop when the moving average first crosses the price',1,'Both are computed from past prices, so you know at the moment it happens.']];
+const QA={};
+$('qz').innerHTML=QZ.map((q,i)=>`<div class="exr" style="grid-template-columns:minmax(0,1fr) auto auto"><div class="d">${i+1}. ${q[0]}</div><button class="alt" data-i="${i}" data-v="1">stopping time</button><button class="warn" data-i="${i}" data-v="0">not one</button><div class="fb" id="qz-f${i}"></div></div>`).join('');
+const qzSc=()=>{const k=Object.keys(QA),ok=k.filter(i=>QA[i]===QZ[i][1]).length;$('qz-sc').textContent=k.length?`Score: ${ok} / ${k.length}`+(k.length===QZ.length?' (all answered)':''):'Click an answer for each rule.'};
+$('qz').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i,v=+b.dataset.v;if(QA[i]!==undefined)return;QA[i]=v;const q=QZ[i],ok=v===q[1];
+ b.style.outline='3px solid var(--ink)';$('qz-f'+i).innerHTML=`<span class="${ok?'good':'bad'}">${ok?'Right':'Not quite'}: ${q[1]?'a stopping time':'not a stopping time'}.</span> ${q[2]}`;qzSc()});
+
+const SR={fix:[1,'A stopping time: deciding "stop now" at time n needs nothing beyond the path up to n. Bounded, so E[S_τ] = 0.'],
+ exit:[1,'A stopping time, and S stays between −b and a until τ, so optional stopping holds: E[S_τ] = 0, P(hit +a) = b/(a+b), E[τ] = ab.'],
+ hit:[1,'A stopping time, and without a cap τ is finite with probability 1, with S_τ = a always: E[S_τ] = a ≠ 0. Optional stopping fails because E[τ] = ∞ and S is unbounded below before τ. With the cap N it is bounded again and the rare long losers pull the mean back to 0.'],
+ pre:[0,'Not a stopping time: to stop at n you must know that the next step goes up to a. Peeking one step ahead "beats" the fair game.'],
+ max:[0,'Not a stopping time: you know a point was the maximum only after seeing the rest of the path up to N.'],
+ last:[0,'Not a stopping time: you know a visit to 0 was the last one only at N.']};
+function stopL(){show('s-av',$('s-a').value);show('s-bv',$('s-b').value);show('s-Nv',$('s-N').value)}
+function stopping(){stopL();const rule=$('s-r').value,a=+$('s-a').value,b=+$('s-b').value,N=+$('s-N').value,M=2000,ST=[],TT=[],show15=[];let cap=0;
+ for(let j=0;j<M;j++){const x=new Int32Array(N+1);for(let i=1;i<=N;i++)x[i]=x[i-1]+(Math.random()<.5?1:-1);let t=N,capped=false;
+  if(rule==='exit'||rule==='hit'||rule==='pre'){let h=-1;for(let i=1;i<=N;i++){if(x[i]===a||(rule==='exit'&&x[i]===-b)){h=i;break}}if(h<0)capped=true;else t=rule==='pre'?h-1:h}
+  else if(rule==='max'){let m=0;for(let i=1;i<=N;i++)if(x[i]>x[m])m=i;t=m}
+  else if(rule==='last'){t=0;for(let i=0;i<=N;i++)if(x[i]===0)t=i}
+  if(capped)cap++;ST.push(x[t]);TT.push(t);if(j<15)show15.push({x,t})}
+ const m=mean(ST),se=sdp(ST)/Math.sqrt(M),[isST,txt]=SR[rule];
+ tiles('s-tiles',[[isST?'yes':'no','is τ a stopping time?'],[`${num(m,2)} ± ${num(2*se,2)}`,'average S_τ ± 2 SE'],[num(mean(TT),1),'average τ'],[['exit','hit','pre'].includes(rule)?pct(cap/M):'n/a','paths that reached the cap N'],rule==='exit'?[`${pct(b/(a+b))} / ${num(a*b,0)}`,'theory: P(hit +a) / E[τ] without cap']:[pct(ST.filter(v=>v>0).length/M),'P(S_τ > 0)']]);
+ $('s-msg').innerHTML=`<span class="${isST?'good':'bad'}">${isST?'Stopping time.':'Not a stopping time.'}</span> ${txt}`;
+ const cols=[C.ink(),C.sl(),C.grn()],st=Math.max(1,Math.floor(N/400)),ds=show15.map((p,i)=>({type:'line',label:'',data:[...Array(Math.floor(N/st)+1)].map((_,k)=>({x:k*st,y:p.x[k*st]})),borderColor:alpha(cols[i%3],.35),borderWidth:1,pointRadius:0}));
+ ds.push({type:'scatter',label:'stopped here',data:show15.map(p=>({x:p.t,y:p.x[p.t]})),backgroundColor:C.red(),pointRadius:6});
+ if(rule==='exit'||rule==='hit'||rule==='pre')ds.push({type:'line',label:'+a',data:[{x:0,y:a},{x:N,y:a}],borderColor:C.red(),borderDash:[6,4],borderWidth:1.5,pointRadius:0});
+ if(rule==='exit')ds.push({type:'line',label:'−b',data:[{x:0,y:-b},{x:N,y:-b}],borderColor:C.red(),borderDash:[6,4],borderWidth:1.5,pointRadius:0});
+ draw('s-ch','scatter',{datasets:ds},{plugins:{legend:{display:false}},scales:{x:{type:'linear',min:0,max:N,title:{display:true,text:'n',color:C.mut()}}}});
+ const lo=Math.min(...ST),hi=Math.max(...ST)+1;histBar('s-h',ST,C.ink(),'S_τ',{lo,hi,n:Math.min(40,hi-lo)});
+ histBar('s-th',TT,C.grn(),'τ',{lo:0,hi:N+1,n:40})}
+$('s-go').onclick=stopping;bind(['s-a','s-b','s-N'],stopping);$('s-r').addEventListener('change',stopping);
+
+/* ---------- tabs ---------- */
+const done={};const init={bounce:()=>{bounce();tick()},nonsync:()=>{nonsync();epps()},bookie,lottery:()=>{ptlab();vlab();lottery();tickets()},q:rnq,forward:fwd,casino:()=>{ptlab();casino();ctrans()},martingale:()=>{mgSim();mlab()},exam:()=>{ptlab();xScore();xSel(0)},stopping:()=>{ptlab();stNew();osRun();qzSc();stopping()}};
+function route(){let h=location.hash.slice(1);if(!init[h])h='bounce';document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('on',s.id==='t-'+h));
+ document.querySelectorAll('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+h));
+ if(!done[h]){done[h]=1;try{init[h]()}catch(e){console.error(e)}}}
+window.addEventListener('hashchange',route);
+if(window.Chart)route();else window.addEventListener('load',route);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{for(const k in done)delete done[k];route()});
+}
+</script>
+</body>
+</html>
