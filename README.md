@@ -46,9 +46,6 @@ No installation, build step or server is needed. It is a single HTML file.
 - The Markov test in tab 9 uses 20,000 simulated paths and a Kolmogorov–Smirnov comparison, so selecting a process takes about a second.
 - Several tabs include "extra" sections that go beyond the original exercises.
 
-## Acknowledgement
-
-The exercises follow the structure of a practice session from my price models course at Eötvös Loránd University (ELTE). The code, English text and extra sections are my own work. This is an independent study project, not official course material.
 
 ## Related
 
